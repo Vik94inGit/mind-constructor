@@ -436,9 +436,10 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   (`hooks/useNodeDragAndDrop.ts`, `utils/followTrail.ts`).
 - **Zone menu** — holding or right-clicking a zone (`map/ZoneMenu.tsx`), or its name chip's menu, offers
   *Present this zone* (a presentation of only that zone, castles inside it included), *Copy as text* (every
-  node in it, in map order), *Extract text…* (the zone and the castles inside it as one document to read or
-  copy, the same export as the Info tab of the zone's parent; a zone with a subzone can narrow it to just
-  *Problem and solutions* or *Solution and problems*), one *Shape* for your nodes in it, and
+  node in it, in map order), *Extract text…* (the parent's whole branch as one document to read or
+  copy, the same export as the Info tab of the zone's parent; *Levels* keeps only that many levels below
+  the parent, and a zone with a subzone can narrow it to just *Problem and solutions* or *Solution and
+  problems*), one *Shape* for your nodes in it, and
   *Delete* for them, above its view, layout and look.
 - **Problem and solutions subzone** — inside a Problem's (or Problematic option's) zone, the problem and
   the Solutions and Options that answer it get a dashed area of their own in the solutions' colour, so the
@@ -446,8 +447,9 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   Problems and Problematic options it runs into the same way. It comes on its own, from the node types,
   and holds the answers' own children too, except a grandchild that is the parent of 2+ children: that
   branch has its own zone and is left out, so it adds no noise. A zone whose children all answer it gets
-  no subzone, since the zone already is one. Drawn only, a tap still lands on the zone
-  (`utils/answerSubzone.ts`).
+  no subzone, since the zone already is one; a problem with just one solution gets one round the pair, even
+  with no zone of its own. The line runs round every member, clear of the cards, so a child never sits
+  half outside on a corner. Drawn only, a tap still lands on the zone (`utils/answerSubzone.ts`).
 - **Node panel's top row and its connections** — the big ← → arrows and the panel's tabs (Info, Modify,
   History, …) share one row at the top of the panel, the tabs scrolling sideways when they don't all fit.
   The History tab starts with the node's *Connections*: the parent it hangs from and the children hanging

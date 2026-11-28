@@ -82,3 +82,32 @@ export function buildTreeExport(
 
   return lines.join("\n").trim() || "Nothing to export yet — this map has no nodes.";
 }
+
+/**
+ * How deep each node sits in `nodes`: 0 for a top one (its parent isn't in
+ * the list), 1 for its children, and so on. Attacks and shields are left out.
+ */
+export function exportDepths(nodes: NodeDoc[]): Map<string, number> {
+  const real = nodes.filter((n) => !n.isWeapon && !n.isProtection);
+  const byId = new Map(real.map((n) => [n.nodeId, n]));
+  const depth = new Map<string, number>();
+  const depthOf = (n: NodeDoc, seen: Set<string>): number => {
+    const known = depth.get(n.nodeId);
+    if (known !== undefined) return known;
+    const parentId = nodeRefId(n.parentId);
+    const parent = parentId ? byId.get(parentId) : undefined;
+    // A loop counts as a top so it can't run forever.
+    const d = parent && !seen.has(parent.nodeId) ? depthOf(parent, seen.add(n.nodeId)) + 1 : 0;
+    depth.set(n.nodeId, d);
+    return d;
+  };
+  for (const n of real) depthOf(n, new Set());
+  return depth;
+}
+
+/** `nodes` down to `levels` levels below the top ones (1 = the top and its children); null keeps every level. */
+export function limitDepth(nodes: NodeDoc[], levels: number | null): NodeDoc[] {
+  if (levels == null) return nodes;
+  const depth = exportDepths(nodes);
+  return nodes.filter((n) => (depth.get(n.nodeId) ?? 0) <= levels);
+}

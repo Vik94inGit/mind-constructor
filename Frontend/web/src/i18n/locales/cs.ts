@@ -976,9 +976,11 @@ const ui: UiStrings = {
   exportText: {
     title: (name) => `Export textu — „${name}“`,
     download: "Stáhnout .md",
-    wholeZone: "Celá zóna",
+    wholeZone: "Celá větev",
     problemAndSolutions: "Problém a řešení",
     solutionAndProblems: "Řešení a problémy",
+    levels: "Úrovně",
+    allLevels: "Vše",
   },
   summary: {
     title: (name) => `Souhrn — „${name}“`,

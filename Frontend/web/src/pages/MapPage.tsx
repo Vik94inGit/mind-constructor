@@ -1774,6 +1774,7 @@ export function MapPage() {
     collectClusterSubtree,
     extractClusterText,
     collectSubzone,
+    collectBranch,
     copyNodeScope,
     pasteClipboard,
   } = useClipboardActions({
@@ -3101,7 +3102,7 @@ export function MapPage() {
           return (
             <ExportTextModal
               mapName={`${rootNode.text} cluster`}
-              nodes={collectClusterSubtree(extractClusterRootId)}
+              nodes={collectBranch(extractClusterRootId)}
               subzone={
                 subzoneKind && subzoneNodes.length > 0
                   ? {

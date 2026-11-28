@@ -674,6 +674,9 @@ export interface UiStrings {
     wholeZone: string;
     problemAndSolutions: string;
     solutionAndProblems: string;
+    /** Extract text's depth choice: how many levels of the tree to take. */
+    levels: string;
+    allLevels: string;
   };
   summary: { title: (mapName: string) => string; nodes: (count: number) => string; members: (count: number) => string };
   cardMenuLabel: string;
@@ -1628,9 +1631,11 @@ const en: UiStrings = {
   exportText: {
     title: (name) => `Export text — "${name}"`,
     download: "Download .md",
-    wholeZone: "Whole zone",
+    wholeZone: "Whole branch",
     problemAndSolutions: "Problem and solutions",
     solutionAndProblems: "Solution and problems",
+    levels: "Levels",
+    allLevels: "All",
   },
   summary: {
     title: (name) => `Summary — "${name}"`,

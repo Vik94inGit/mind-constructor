@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from "react";
 import { computeNodeGroups } from "../utils/canvasLayout";
 import type { NodeGroup } from "../utils/canvasLayout";
+import { zoneLayoutResolver } from "../utils/zoneLayout";
 import type { ZoneLayouts } from "../utils/zoneLayout";
+import { nodeRefId } from "../utils/nodeType";
 import { holdsOf } from "../utils/siege";
 import { computeAnswerSubzones } from "../utils/answerSubzone";
 import type { AnswerSubzone } from "../utils/answerSubzone";
@@ -35,11 +37,13 @@ export function useZoneGroups({ visibleNodes, nodes, positions, zoneLayouts, sel
   );
 
   // A problem and its solutions (or a solution and its problems) set apart
-  // inside their zone (utils/answerSubzone.ts).
-  const subzones: AnswerSubzone[] = useMemo(
-    () => computeAnswerSubzones(nodeGroups, visibleNodes, positions),
-    [nodeGroups, visibleNodes, positions],
-  );
+  // (utils/answerSubzone.ts); none where the zones are turned off.
+  const subzones: AnswerSubzone[] = useMemo(() => {
+    const parentOf = (id: string) => nodeRefId(nodes.find((n) => n.nodeId === id)?.parentId) ?? null;
+    const layoutOf = zoneLayoutResolver(zoneLayouts, parentOf);
+    return computeAnswerSubzones(nodeGroups, visibleNodes, positions, (id) => layoutOf(id) === "none");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodeGroups, visibleNodes, positions, zoneLayouts]);
 
   // Discussion mode reads the zones as a realm: the kingdom and its castles
   // (utils/siege.ts), named like the zone list names them.
