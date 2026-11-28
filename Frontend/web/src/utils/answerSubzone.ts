@@ -14,7 +14,7 @@
 // no member sits half outside on a corner.
 import { realmOutline } from "./canvasLayout";
 import type { NodeGroup } from "./canvasLayout";
-import { zoneParentId } from "./nodeType";
+import { nodeRefId, zoneParentId } from "./nodeType";
 import type { NodeDoc, NodeType } from "../types";
 
 type Pt = { x: number; y: number };
@@ -137,6 +137,39 @@ export function computeAnswerSubzones(
       return positions.get(id) ?? { x: n?.x ?? 0, y: n?.y ?? 0 };
     });
     out.push({ rootId, kind: members.kind, memberIds: members.ids, outline: subzoneOutline(pts) });
+  }
+  return out;
+}
+
+/**
+ * What "Extract text" takes for a subzone: the parent, the children that
+ * answer it, and everything below those children, every level. The drawn
+ * subzone stops at the grandchildren to keep the canvas calm; the text
+ * doesn't, so the reader's Levels choice decides how deep it goes.
+ */
+export function subzoneBranch(zone: { rootId: string; memberIds: string[] }, nodes: NodeDoc[]): NodeDoc[] {
+  const byId = new Map(nodes.map((n) => [n.nodeId, n]));
+  const root = byId.get(zone.rootId);
+  if (!root) return [];
+  const childrenOf = new Map<string, NodeDoc[]>();
+  for (const n of nodes) {
+    if (!isReal(n)) continue;
+    const parentId = nodeRefId(n.parentId);
+    if (!parentId) continue;
+    if (!childrenOf.has(parentId)) childrenOf.set(parentId, []);
+    childrenOf.get(parentId)!.push(n);
+  }
+  const answering = zone.memberIds
+    .map((id) => byId.get(id))
+    .filter((n): n is NodeDoc => !!n && nodeRefId(n.parentId) === zone.rootId);
+  const out = [root, ...answering];
+  const seen = new Set(out.map((n) => n.nodeId));
+  for (let i = 1; i < out.length; i++) {
+    for (const c of childrenOf.get(out[i].nodeId) ?? []) {
+      if (seen.has(c.nodeId)) continue;
+      seen.add(c.nodeId);
+      out.push(c);
+    }
   }
   return out;
 }

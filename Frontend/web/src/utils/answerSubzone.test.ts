@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeAnswerSubzones, subzoneKindFor, subzoneMembers } from "./answerSubzone";
+import { computeAnswerSubzones, subzoneBranch, subzoneKindFor, subzoneMembers } from "./answerSubzone";
 import { computeNodeGroups } from "./canvasLayout";
 import type { NodeDoc, NodeType } from "../types";
 
@@ -145,5 +145,22 @@ describe("computeAnswerSubzones", () => {
   it("draws nothing where the zones are turned off", () => {
     const nodes = [node("p", "Problem", null, 500, 500), node("s", "Solution", "p", 640, 500)];
     expect(computeAnswerSubzones([], nodes, at(nodes), () => true)).toEqual([]);
+  });
+});
+
+describe("subzoneBranch", () => {
+  it("takes the parent, its answers and every level below them, but not the other children", () => {
+    const nodes = [
+      node("p", "Problem"),
+      node("s", "Solution", "p"),
+      node("x", "Problematic option", "p"),
+      node("x1", "Idea", "x"),
+      node("busy", "Idea", "s"),
+      node("b1", "Idea", "busy"),
+      node("b2", "Idea", "busy"),
+      node("deep", "Idea", "b1"),
+    ];
+    const zone = { rootId: "p", memberIds: ["p", "s"] };
+    expect(subzoneBranch(zone, nodes).map((n) => n.nodeId)).toEqual(["p", "s", "busy", "b1", "b2", "deep"]);
   });
 });

@@ -436,10 +436,10 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   (`hooks/useNodeDragAndDrop.ts`, `utils/followTrail.ts`).
 - **Zone menu** — holding or right-clicking a zone (`map/ZoneMenu.tsx`), or its name chip's menu, offers
   *Present this zone* (a presentation of only that zone, castles inside it included), *Copy as text* (every
-  node in it, in map order), *Extract text…* (the parent's whole branch as one document to read or
-  copy, the same export as the Info tab of the zone's parent; *Levels* keeps only that many levels below
+  node in it, in map order), *Extract text…* (the parent's whole branch as one markdown outline to read or
+  copy, each node once with its children nested under it (`utils/textExport.ts`), the same export as the Info tab of the zone's parent; *Levels* keeps only that many levels below
   the parent, and a zone with a subzone can narrow it to just *Problem and solutions* or *Solution and
-  problems*), one *Shape* for your nodes in it, and
+  problems*, which takes the answers' whole branches, every level, not only what the drawn subzone holds), one *Shape* for your nodes in it, and
   *Delete* for them, above its view, layout and look.
 - **Problem and solutions subzone** — inside a Problem's (or Problematic option's) zone, the problem and
   the Solutions and Options that answer it get a dashed area of their own in the solutions' colour, so the

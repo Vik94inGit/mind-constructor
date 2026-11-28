@@ -10,6 +10,7 @@ import { treeFrom } from "../utils/mapGraph";
 import { nodeRefId } from "../utils/nodeType";
 import type { CopyScope } from "../utils/copyScopes";
 import { avoidOverlap, nodeObstacles, pickNonOverlappingPosition } from "../utils/canvasLayout";
+import { subzoneBranch } from "../utils/answerSubzone";
 import type { AnswerSubzone } from "../utils/answerSubzone";
 import type { NodeGroup, Obstacle, ViewportBounds } from "../utils/canvasLayout";
 import type { Translation } from "../i18n/translations";
@@ -205,8 +206,8 @@ export function useClipboardActions({
   function collectSubzone(rootId: string): NodeDoc[] {
     const zone = subzones.find((z) => z.rootId === rootId);
     if (!zone) return [];
-    const byId = new Map(nodes.map((n) => [n.nodeId, n]));
-    return zone.memberIds.map((id) => byId.get(id)).filter((n): n is NodeDoc => !!n);
+    // The answers' whole branches, not just the drawn members (subzoneBranch).
+    return subzoneBranch(zone, visibleNodes);
   }
 
   // "Extract text…": the node's whole branch, every level below it (the
