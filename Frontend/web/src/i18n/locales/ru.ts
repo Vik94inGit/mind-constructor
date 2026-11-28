@@ -957,7 +957,13 @@ const ui: UiStrings = {
     moveDown: (slide) => `Опустить ниже: ${slide}`,
     automaticOrder: "Вернуть автоматический порядок",
   },
-  exportText: { title: (name) => `Экспорт текста — «${name}»`, download: "Скачать .md" },
+  exportText: {
+    title: (name) => `Экспорт текста — «${name}»`,
+    download: "Скачать .md",
+    wholeZone: "Вся зона",
+    problemAndSolutions: "Проблема и решения",
+    solutionAndProblems: "Решение и проблемы",
+  },
   summary: {
     title: (name) => `Сводка — «${name}»`,
     nodes: (n) => `${n} узел(узлов)`,

@@ -80,7 +80,7 @@ npm run build        # tsc -b && vite build
 - **`utils/`** — pure logic, each with a `*.test.ts` beside it: `zoneRules.ts` (where a new node
   may go: no node inside a zone it doesn't belong to, zones never overlap, no wasted space; a node the
   user drags only keeps off other nodes and keeps zones apart, its `free` mode),
-  `canvasLayout.ts`, `siege.ts` (opponent strategies and moves), `finish.ts` (mirrors the backend's
+  `canvasLayout.ts`, `answerSubzone.ts` (a problem and its solutions, or a solution and its problems, set apart inside their zone; also a filter for *Extract text*), `siege.ts` (opponent strategies and moves), `finish.ts` (mirrors the backend's
   `finishRule` so the Finish button can say why it waits; the server still decides), `nodeType.ts`
   (mirrors `allowedAttackTypes`), `seedMap.ts`/`templates.ts` (starter structures as ghosts, in the
   user's language, asked in rounds: `templateLevels.ts` keeps a later round locked and off the canvas until the earlier ones are answered, `hooks/useLevelReveal.ts` says when one opens), `shapeLayout.ts` (templates and the Think map laid out as a circle, square or triangle, shared with the preview), `textSplit.ts`, `pictures.ts` ("Draw a picture": a connect-the-dots of ghost nodes whose lines ink in as they are written, `Node.picture`), `cardGlue.ts` (cards glue side to side and never

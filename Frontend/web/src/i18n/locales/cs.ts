@@ -949,7 +949,13 @@ const ui: UiStrings = {
     moveDown: (slide) => `Posunout dolů: ${slide}`,
     automaticOrder: "Zpět na automatické pořadí",
   },
-  exportText: { title: (name) => `Export textu — „${name}“`, download: "Stáhnout .md" },
+  exportText: {
+    title: (name) => `Export textu — „${name}“`,
+    download: "Stáhnout .md",
+    wholeZone: "Celá zóna",
+    problemAndSolutions: "Problém a řešení",
+    solutionAndProblems: "Řešení a problémy",
+  },
   summary: {
     title: (name) => `Souhrn — „${name}“`,
     nodes: (n) => `${n} uzel(ů)`,

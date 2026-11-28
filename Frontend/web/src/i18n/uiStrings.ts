@@ -649,7 +649,14 @@ export interface UiStrings {
     moveDown: (slide: string) => string;
     automaticOrder: string;
   };
-  exportText: { title: (mapName: string) => string; download: string };
+  exportText: {
+    title: (mapName: string) => string;
+    download: string;
+    /** Extract text's filter: the whole zone, or just its subzone (utils/answerSubzone.ts). */
+    wholeZone: string;
+    problemAndSolutions: string;
+    solutionAndProblems: string;
+  };
   summary: { title: (mapName: string) => string; nodes: (count: number) => string; members: (count: number) => string };
   cardMenuLabel: string;
   /** The "Think it through" flow — see thinkStrings.ts. */
@@ -1576,7 +1583,13 @@ const en: UiStrings = {
     moveDown: (slide) => `Move down: ${slide}`,
     automaticOrder: "Back to automatic order",
   },
-  exportText: { title: (name) => `Export text — "${name}"`, download: "Download .md" },
+  exportText: {
+    title: (name) => `Export text — "${name}"`,
+    download: "Download .md",
+    wholeZone: "Whole zone",
+    problemAndSolutions: "Problem and solutions",
+    solutionAndProblems: "Solution and problems",
+  },
   summary: {
     title: (name) => `Summary — "${name}"`,
     nodes: (n) => `${n} node(s)`,

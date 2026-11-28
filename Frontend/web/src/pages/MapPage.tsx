@@ -697,7 +697,7 @@ export function MapPage() {
   const bursts = useNodeBursts(mapId, nodes, positions);
 
   // The zones, their realm reading and sentiments — see hooks/useZoneGroups.ts.
-  const { nodeGroups, holds, groupSentimentByNode, circleRootSentimentByNode } = useZoneGroups({
+  const { nodeGroups, subzones, holds, groupSentimentByNode, circleRootSentimentByNode } = useZoneGroups({
     visibleNodes,
     nodes,
     positions,
@@ -1735,6 +1735,7 @@ export function MapPage() {
     openExportText,
     collectClusterSubtree,
     extractClusterText,
+    collectSubzone,
     copyNodeScope,
     pasteClipboard,
   } = useClipboardActions({
@@ -1744,6 +1745,7 @@ export function MapPage() {
     visibleNodes,
     positions,
     nodeGroups,
+    subzones,
     multiSelectIds,
     selectedId,
     ensureNodeText,
@@ -2230,6 +2232,7 @@ export function MapPage() {
               replaying={!!timeLapse}
               onZoneMenu={(rootId, x, y) => openMenu({ kind: "zone", rootId, x, y })}
               nodeGroups={nodeGroups}
+              subzones={subzones}
               selectedCircle={map?.selectedCircle}
               focusedZones={activeFocusedZones}
               visibleNodes={visibleNodes}
@@ -2996,10 +2999,21 @@ export function MapPage() {
           const rootNode = nodes.find((n) => n.nodeId === extractClusterRootId);
           if (!rootNode) return null;
           // The same export, scoped to this cluster's subtree, titled after its root.
+          // A zone with a problem-and-solutions subzone can be narrowed to just that.
+          const subzoneNodes = collectSubzone(extractClusterRootId);
+          const subzoneKind = subzones.find((z) => z.rootId === extractClusterRootId)?.kind;
           return (
             <ExportTextModal
               mapName={`${rootNode.text} cluster`}
               nodes={collectClusterSubtree(extractClusterRootId)}
+              subzone={
+                subzoneKind && subzoneNodes.length > 0
+                  ? {
+                      label: subzoneKind === "solutions" ? t.ui.exportText.problemAndSolutions : t.ui.exportText.solutionAndProblems,
+                      nodes: subzoneNodes,
+                    }
+                  : undefined
+              }
               positions={positions}
               onClose={() => setExtractClusterRootId(null)}
             />
