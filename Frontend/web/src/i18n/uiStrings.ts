@@ -429,6 +429,11 @@ export interface UiStrings {
     copyWholeMap: string;
     paste: (count: number) => string;
     pasteHere: (count: number) => string;
+    /** Node / canvas menu: the system clipboard's text as a note (hooks/usePasteText.ts). */
+    pasteText: string;
+    pastedNote: string;
+    noText: string;
+    readFailed: string;
     storeFailed: string;
     copyFailed: string;
   };
@@ -1424,6 +1429,10 @@ const en: UiStrings = {
     copyWholeMap: "Copy whole map",
     paste: (n) => `Paste ${n} node${n === 1 ? "" : "s"}`,
     pasteHere: (n) => `Paste ${n} node${n === 1 ? "" : "s"} here`,
+    pasteText: "Paste text here",
+    pastedNote: "Pasted as a note.",
+    noText: "There's no text on the clipboard — copy some first.",
+    readFailed: "Couldn't read the clipboard — this browser blocked it.",
     storeFailed: "Couldn't keep the copy — this browser blocked storage.",
     copyFailed: "Copy failed",
   },

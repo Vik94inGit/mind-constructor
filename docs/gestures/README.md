@@ -45,7 +45,7 @@ node) must be told apart by something the user can see before they let go.
 | Group member | Drag | Drag | Moves the group, the others following its path |
 | Node, not Move mode | Swipe | Drag | Pans the map |
 | Empty canvas | Drag | Drag | Pans (touch) / marquee-selects (mouse) |
-| Empty canvas | Hold (½ s) | Right-click | Canvas menu: paste here, new node, templates, draw a picture, text → nodes, Quiz me ([sketch](canvas-tap-menu.md)) |
+| Empty canvas | Hold (½ s) | Right-click | Canvas menu: paste here, paste text, extract text, new node, templates, draw a picture, text → nodes, Quiz me ([sketch](canvas-tap-menu.md)) |
 | Empty canvas or a zone | Double-tap | Double-click | A blank new node right there (inside your own zone it joins the zone) ([sketch](double-tap-new-node.md)) |
 | Card side handle | Drag onto a card | Drag onto a card | Links the two cards |
 | Zone | Hold | Right-click | Zone menu: copy text, shape, delete, look |

@@ -28,6 +28,10 @@ interface Props {
   /** How many nodes are on the clipboard right now — 0 hides "Paste here". */
   pasteCount: number;
   onPasteHere: () => void;
+  /** Pastes whatever text was copied last, from anywhere, at the click point (hooks/usePasteText.ts). Unset hides it. */
+  onPasteText?: () => void;
+  /** Opens the whole map's text as one document to read or copy. Unset (an empty map) hides it. */
+  onExtractText?: () => void;
   onClose: () => void;
 }
 
@@ -47,6 +51,8 @@ function TypeSymbol({ type }: { type: NodeType }) {
 // Right-click on *empty* canvas (as opposed to NodeContextMenu, which is
 // right-click on a node), like a desktop's own context menu:
 //   - Paste here (when something is on the app's clipboard)
+//   - Paste text here (the system clipboard's text as a note)
+//   - Extract text… (the whole map's text as one document)
 //   - New node ▸ — a submenu of the node types; picking one opens the usual
 //     PendingNodeCard at the click point (see MapPage's onPick wiring)
 //   - Analyze a problem / Plan a goal / Make a decision / Look back — the
@@ -59,7 +65,7 @@ function TypeSymbol({ type }: { type: NodeType }) {
 // viewport coordinates). The submenu flies out to the side on a wide screen
 // (on hover or click) and opens in place on a phone, where there's no room
 // beside the menu.
-export function CanvasContextMenu({ x, y, onPick, onGrow, onDrawPicture, onTextToNodes, onTextToMap, onQuiz, pasteCount, onPasteHere, onClose }: Props) {
+export function CanvasContextMenu({ x, y, onPick, onGrow, onDrawPicture, onTextToNodes, onTextToMap, onQuiz, pasteCount, onPasteHere, onPasteText, onExtractText, onClose }: Props) {
   const { t } = useI18n();
   const { moreTools } = useMoreTools();
   const ref = useRef<HTMLDivElement | null>(null);
@@ -70,13 +76,14 @@ export function CanvasContextMenu({ x, y, onPick, onGrow, onDrawPicture, onTextT
 
   // Same on-screen clamping as NodeContextMenu — keeps the menu (and its
   // submenu) fully visible even when the click landed near a screen edge.
-  const rows = (pasteCount > 0 ? 1 : 0) + 1 + MAP_KINDS.length + 3 + (onQuiz ? 1 : 0) + (inline && typesOpen ? NODE_TYPES.length : 0);
+  const topRows = (pasteCount > 0 ? 1 : 0) + (onPasteText ? 1 : 0) + (onExtractText ? 1 : 0);
+  const rows = topRows + 1 + MAP_KINDS.length + 3 + (onQuiz ? 1 : 0) + (inline && typesOpen ? NODE_TYPES.length : 0);
   const MENU_H = rows * ITEM_H + 24;
   const left = Math.max(8, Math.min(x, window.innerWidth - MENU_W - 8));
   const top = Math.max(8, Math.min(y, window.innerHeight - MENU_H - 8));
   // The flyout opens to the right, or to the left when the right has no room.
   const flyLeft = left + MENU_W + SUB_W + 8 > window.innerWidth;
-  const typesRowTop = (pasteCount > 0 ? ITEM_H : 0) + 6;
+  const typesRowTop = topRows * ITEM_H + 6;
   const SUB_H = NODE_TYPES.length * ITEM_H + 10;
   const subTop = Math.min(typesRowTop, window.innerHeight - top - SUB_H - 8);
 
@@ -102,6 +109,22 @@ export function CanvasContextMenu({ x, y, onPick, onGrow, onDrawPicture, onTextT
       {pasteCount > 0 && (
         <button role="menuitem" className={`${item} font-semibold`} onClick={onPasteHere}>
           {t.ui.clipboard.pasteHere(pasteCount)}
+        </button>
+      )}
+      {onPasteText && (
+        <button role="menuitem" className={item} onClick={onPasteText}>
+          <span aria-hidden="true" className="inline-flex w-4 justify-center">
+            📋
+          </span>
+          {t.ui.clipboard.pasteText}
+        </button>
+      )}
+      {onExtractText && (
+        <button role="menuitem" className={item} title={t.ui.node.extractTextTitle} onClick={onExtractText}>
+          <span aria-hidden="true" className="inline-flex w-4 justify-center">
+            ☰
+          </span>
+          {t.ui.node.extractText}
         </button>
       )}
 

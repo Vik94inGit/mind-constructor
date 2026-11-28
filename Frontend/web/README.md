@@ -144,10 +144,15 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   350 ms and 24 px count, read off the canvas's own clicks so Safari's taps work too
   (`hooks/useCanvasDoubleTap.ts`). Off while drawing, choosing, packing, changing a parent, naming a
   node, during the entrance and while replaying or presenting. A double-tap on a node is unchanged.
-- **Right-click on empty canvas** (on touch: hold a finger still on empty canvas for half a second, `hooks/useCanvasHoldMenu.ts`) — a menu at that point: *Paste here*, *New node ▸*
+- **Right-click on empty canvas** (on touch: hold a finger still on empty canvas for half a second, `hooks/useCanvasHoldMenu.ts`) — a menu at that point: *Paste here* (copied nodes), *Paste text here*, *Extract text…* (the whole map's text as one document), *New node ▸*
   (a submenu of the node types), *Analyze a problem* / *Make a decision* / *Plan a goal* / *Look back
   (retrospective)* / *Develop an idea* (grows that map kind's starter structure right there, see `utils/templates.ts`),
   *Draw a picture…* (below), *Text → nodes here* and *Text → map*. See `src/map/CanvasContextMenu.tsx`.
+  A node's own menu (right-click, or hold on touch) has the same three: *Paste N nodes here* (beside
+  it), *Paste text here* (hanging from it) and *Extract text…* (its zone). **Paste text** reads the last
+  text copied anywhere (iPhone asks with its own small Paste bubble): one short paragraph becomes a
+  note straight away, a longer or several-paragraph text opens *Text → nodes* with it filled in, to keep
+  as one note or split (`hooks/usePasteText.ts`, `utils/pasteText.ts`).
 - **Template levels** — a template asks its questions in rounds (`Node.level`, `utils/templates.ts`). Only
   the first round shows when a template grows ("Added 5 questions. 2 more levels open once these are
   answered"); a later round's ghosts are saved but kept off the canvas until every question of the
