@@ -9,6 +9,7 @@ import { areaLinks, areaOf, cutAtAreaEdge } from "../utils/mapAreas";
 import type { AreaLink } from "../utils/mapAreas";
 import { AreaLinks } from "../map/AreaLinks";
 import { ringAllTypesFor, ringTypesFor } from "../utils/ringTypes";
+import { ghostsUp, toggleGhostsFor } from "../utils/offerGhosts";
 import { useBackGuard } from "../hooks/useBackGuard";
 import { useIntroMigration } from "../hooks/useIntroMigration";
 import { usePositionGlide } from "../hooks/usePositionGlide";
@@ -206,14 +207,6 @@ export function MapPage() {
   const reparentMode = mode.kind === "reparent";
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // The ring of ghosts is up around each node opened; the 👻 on its panel
-  // hides it for that node, and so does cancelling a node picked from it.
-  // Opening another node brings them back.
-  const [ghostsHiddenFor, setGhostsHiddenFor] = useState<string | null>(null);
-  const ghostsHidden = !!selectedId && ghostsHiddenFor === selectedId;
-  useEffect(() => {
-    setGhostsHiddenFor((prev) => (prev === selectedId ? prev : null));
-  }, [selectedId]);
   // The time-lapse (TimeLapseBar): how many nodes, oldest first, are shown,
   // and whether it's playing. `null` when it's off.
   const [timeLapse, setTimeLapse] = useState<{ step: number; playing: boolean } | null>(null);
@@ -245,6 +238,8 @@ export function MapPage() {
     // "Emoji first" (eye menu) and the viewer's emoji per type — see utils/emojiFace.ts.
     emojiFirst,
     toggleEmojiFirst,
+    offerGhosts,
+    toggleOfferGhosts,
     // How strongly quiet nodes fade — see utils/nodeFade.ts.
     nodeFade,
     setNodeFade,
@@ -271,6 +266,16 @@ export function MapPage() {
     savedView,
     saveView,
   } = useMapViewerPrefs(mapId, !!user && !user.isDemo);
+  // The ring of ghosts is up around each node opened; the 👻 on its panel
+  // hides it for that node, and so does cancelling a node picked from it.
+  // Opening another node brings them back. With "Offer ghosts" off
+  // (utils/offerGhosts.ts) it's the other way round: no ring until the 👻
+  // asks for one on that node.
+  const [ghostsToggledFor, setGhostsToggledFor] = useState<string | null>(null);
+  const ghostsHidden = !!selectedId && !ghostsUp(offerGhosts, selectedId, ghostsToggledFor);
+  useEffect(() => {
+    setGhostsToggledFor((prev) => (prev === selectedId ? prev : null));
+  }, [selectedId]);
   function setReadingMode(mode: ReadingMode) {
     storeReadingMode(mode);
     if (mode !== "actual") fitZoomForDisplay(effectiveDisplay(), mode);
@@ -1123,7 +1128,7 @@ export function MapPage() {
   // down for that node (its panel's 👻 brings it back), rather than popping
   // straight back up around it as if asking again.
   function cancelPendingCreate() {
-    if (pendingCreate?.parentId) setGhostsHiddenFor(pendingCreate.parentId);
+    if (pendingCreate?.parentId) setGhostsToggledFor(toggleGhostsFor(offerGhosts, pendingCreate.parentId, false));
     setPendingCreate(null);
   }
 
@@ -1323,7 +1328,7 @@ export function MapPage() {
       ghostsHidden={ghostsHidden}
       onToggleGhosts={
         isOwnNode(panelFor) && !onCardBoard(panelFor)
-          ? () => setGhostsHiddenFor(ghostsHidden ? null : panelFor.nodeId)
+          ? () => setGhostsToggledFor(toggleGhostsFor(offerGhosts, panelFor.nodeId, ghostsHidden))
           : undefined
       }
       onMagnet={
@@ -2070,6 +2075,8 @@ export function MapPage() {
       onToggleCompact={toggleCompactView}
       emojiFirst={emojiFirst}
       onToggleEmojiFirst={toggleEmojiFirst}
+      offerGhosts={offerGhosts}
+      onToggleOfferGhosts={toggleOfferGhosts}
       nodeFade={nodeFade ?? autoNodeFade(!!map.backgroundImage)}
       onNodeFade={setNodeFade}
       typeEmoji={typeEmoji}
@@ -2461,7 +2468,7 @@ export function MapPage() {
               />
             )}
 
-            {!loading && (areas.area === 0 ? nodes.length === 0 : unpackedNodes.length === 0) && !pendingCreate && !drawMode && (
+            {offerGhosts && !loading && (areas.area === 0 ? nodes.length === 0 : unpackedNodes.length === 0) && !pendingCreate && !drawMode && (
               <QuickAddGhosts
                 key={`intro:${emojiFirst}`}
                 intro

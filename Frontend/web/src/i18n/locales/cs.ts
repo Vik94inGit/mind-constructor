@@ -237,6 +237,10 @@ const ui: UiStrings = {
   },
   visibility: { hide: "Skrýt tuto větev pozvaným uživatelům", show: "Zobrazit tuto větev pozvaným uživatelům", hint: "Pozvaní členové tento uzel ani nic, co z něj vychází, neuvidí. Vy jej vidíte vždy.", badge: "Skryto před pozvanými uživateli" },
   search: { title: "Hledat uzly", placeholder: "Najít uzel podle názvu nebo textu", none: "Nic nenalezeno", found: (n) => `Nalezeno: ${n}`, byType: "Jen typy", clearTypes: "Všechny typy", filtered: (n) => `Zobrazeno typů: ${n}` },
+  offerGhosts: {
+    label: "Nabízet duchy",
+    hint: "Kruh duchů se sám objeví kolem každého uzlu, který otevřete. Když je vypnuto, nic se nenabízí, dokud nestisknete 👻 na panelu uzlu",
+  },
   compact: { label: "Zjednodušený pohled", hint: "Menší ikony, bez svatozáře a rohů a bez kruhů — méně rušivých prvků na malé obrazovce" },
   types: {
     Problem: "Problém",
@@ -1193,6 +1197,7 @@ const ui: UiStrings = {
         quick_add: "Přidali uzel z kruhu",
         quiz: "Zkoušeli se (Vyzkoušej mě)",
         more_tools: "Zapnuli nebo vypnuli více nástrojů",
+        offer_ghosts: "Zapnuli nebo vypnuli nabízení duchů",
       },
     },
   },

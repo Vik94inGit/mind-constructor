@@ -54,6 +54,9 @@ const UserStateSchema = new mongoose.Schema(
       nodeFade: { type: Number, min: 0, max: 100 },
       // The old name for emojiUp, from when emoji first was the default and saved for everyone; no longer read.
       emojiFirst: { type: Boolean },
+      // Whether the ring of quick-add ghosts comes up by itself round each node
+      // opened (the frontend's utils/offerGhosts.ts); unset: it does.
+      offerGhosts: { type: Boolean },
       // The user's own emoji for each node type (type -> emoji), over the app's defaults.
       typeEmoji: { type: mongoose.Schema.Types.Mixed },
       // Every tool on screen (the frontend's utils/moreTools.ts). A new

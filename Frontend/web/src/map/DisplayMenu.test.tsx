@@ -152,3 +152,21 @@ describe("DisplayMenu emoji for each type", () => {
     expect(screen.queryByTestId("type-emoji-picker")).not.toBeInTheDocument();
   });
 });
+
+describe("DisplayMenu offer ghosts", () => {
+  const s = TRANSLATIONS.en.ui.offerGhosts;
+
+  it("shows the switch on, and turns it off", async () => {
+    const onToggleOfferGhosts = vi.fn();
+    renderMenu({ offerGhosts: true, onToggleOfferGhosts });
+    const sw = screen.getByRole("switch", { name: s.label });
+    expect(sw).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(sw);
+    expect(onToggleOfferGhosts).toHaveBeenCalled();
+  });
+
+  it("reads off once ghosts aren't offered", () => {
+    renderMenu({ offerGhosts: false, onToggleOfferGhosts: vi.fn() });
+    expect(screen.getByRole("switch", { name: s.label })).toHaveAttribute("aria-checked", "false");
+  });
+});

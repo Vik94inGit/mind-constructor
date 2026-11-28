@@ -21,6 +21,8 @@ export interface Preferences {
   emojiUp?: boolean;
   /** How strongly quiet nodes fade, 0..100 (utils/nodeFade.ts); unset: the app's own choice. */
   nodeFade?: number;
+  /** Whether the ring of quick-add ghosts comes up by itself (utils/offerGhosts.ts); unset: it does. */
+  offerGhosts?: boolean;
   /** The user's own emoji per node type. */
   typeEmoji?: TypeEmoji;
   /** Every tool on screen (utils/moreTools.ts); false for a new account, unset (on) for older ones. */

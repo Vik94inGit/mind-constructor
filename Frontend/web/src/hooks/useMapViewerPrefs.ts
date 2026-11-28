@@ -20,10 +20,11 @@ import { loadCompactView, loadReadingMode, saveCompactView, saveReadingMode } fr
 import type { ReadingMode } from "../utils/readingMode";
 import { loadEmojiFirst, loadTypeEmoji, saveEmojiFirst, saveTypeEmoji } from "../utils/emojiFace";
 import type { TypeEmoji } from "../utils/emojiFace";
+import { loadOfferGhosts, saveOfferGhosts } from "../utils/offerGhosts";
 import { clampNodeFade, loadNodeFade, saveNodeFade } from "../utils/nodeFade";
 import type { NodeFade } from "../utils/nodeFade";
 import type { NodeType } from "../types";
-import { track } from "../utils/usage";
+import { feature, track } from "../utils/usage";
 import { loadQuizMarks, parseQuizMarks, saveQuizMarks } from "../utils/quiz";
 import type { QuizMark, QuizMarks } from "../utils/quiz";
 
@@ -62,6 +63,15 @@ export function useMapViewerPrefs(mapId: string | undefined, enabled = true) {
     saveEmojiFirst(next);
     savePreferences({ emojiUp: next });
   }
+  // Whether the ring of ghosts comes up by itself — see utils/offerGhosts.ts.
+  const [offerGhosts, setOfferGhostsState] = useState<boolean>(loadOfferGhosts);
+  function toggleOfferGhosts() {
+    const next = !offerGhosts;
+    setOfferGhostsState(next);
+    saveOfferGhosts(next);
+    savePreferences({ offerGhosts: next });
+    feature("offer_ghosts");
+  }
   const [typeEmoji, setTypeEmojiState] = useState<TypeEmoji>(loadTypeEmoji);
   function setTypeEmoji(type: NodeType, emoji: string | null) {
     const next: TypeEmoji = { ...typeEmoji };
@@ -85,9 +95,10 @@ export function useMapViewerPrefs(mapId: string | undefined, enabled = true) {
     if (preferences?.readingMode) setReadingModeState(preferences.readingMode);
     if (preferences?.compactView !== undefined) setCompactViewState(preferences.compactView);
     if (preferences?.emojiUp !== undefined) setEmojiFirstState(preferences.emojiUp);
+    if (preferences?.offerGhosts !== undefined) setOfferGhostsState(preferences.offerGhosts);
     if (preferences?.typeEmoji) setTypeEmojiState(preferences.typeEmoji);
     if (preferences?.nodeFade !== undefined) setNodeFadeState(clampNodeFade(preferences.nodeFade));
-  }, [preferences?.readingMode, preferences?.compactView, preferences?.emojiUp, preferences?.typeEmoji, preferences?.nodeFade]);
+  }, [preferences?.readingMode, preferences?.compactView, preferences?.emojiUp, preferences?.offerGhosts, preferences?.typeEmoji, preferences?.nodeFade]);
 
   // Nodes shown in their own reading mode instead of the map's (a chosen group
   // as puzzle cards, say) — per map, see utils/nodeDisplay.ts.
@@ -318,6 +329,8 @@ export function useMapViewerPrefs(mapId: string | undefined, enabled = true) {
     toggleCompactView,
     emojiFirst,
     toggleEmojiFirst,
+    offerGhosts,
+    toggleOfferGhosts,
     nodeFade,
     setNodeFade,
     typeEmoji,

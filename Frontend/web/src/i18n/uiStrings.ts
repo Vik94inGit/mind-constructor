@@ -36,6 +36,8 @@ export interface UiStrings {
   visibility: { hide: string; show: string; hint: string; badge: string };
   search: { title: string; placeholder: string; none: string; found: (count: number) => string; byType: string; clearTypes: string; filtered: (count: number) => string };
   compact: { label: string; hint: string };
+  /** The display menu's "Offer ghosts" switch (utils/offerGhosts.ts). */
+  offerGhosts: { label: string; hint: string };
   types: Record<NodeType, string>;
   /** The toolbar's 🗑 list of what was deleted on this map since it was opened (map/DeletedMenu.tsx). */
   deleted: {
@@ -864,6 +866,10 @@ const en: UiStrings = {
   },
   visibility: { hide: "Hide this branch from invited users", show: "Show this branch to invited users", hint: "Invited members cannot see this node or anything hanging from it. You always see it.", badge: "Hidden from invited users" },
   search: { title: "Search nodes", placeholder: "Find a node by its title or text", none: "Nothing found", found: (n) => `${n} found`, byType: "Show only", clearTypes: "All types", filtered: (n) => `Showing ${n} ${n === 1 ? "type" : "types"}` },
+  offerGhosts: {
+    label: "Offer ghosts",
+    hint: "The ring of ghosts comes up by itself round every node you open. Turned off, nothing is offered until you press 👻 on a node's panel",
+  },
   compact: { label: "Simplified view", hint: "Smaller icons, no halo or horns, no circle rings — less clutter on a small screen" },
   types: {
     Problem: "Problem",
@@ -1821,6 +1827,7 @@ const en: UiStrings = {
         quick_add: "Added a node from the ring",
         quiz: "Quizzed themselves (Quiz me)",
         more_tools: "Turned more tools on or off",
+        offer_ghosts: "Turned offering ghosts on or off",
       },
     },
   },
