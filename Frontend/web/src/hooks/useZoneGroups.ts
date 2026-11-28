@@ -3,6 +3,8 @@ import { computeNodeGroups } from "../utils/canvasLayout";
 import type { NodeGroup } from "../utils/canvasLayout";
 import type { ZoneLayouts } from "../utils/zoneLayout";
 import { holdsOf } from "../utils/siege";
+import { computeAnswerSubzones } from "../utils/answerSubzone";
+import type { AnswerSubzone } from "../utils/answerSubzone";
 import { zoneLabel } from "../utils/mapGraph";
 import type { Sentiment } from "../utils/nodeType";
 import type { NodeDoc } from "../types";
@@ -30,6 +32,13 @@ export function useZoneGroups({ visibleNodes, nodes, positions, zoneLayouts, sel
     () => computeNodeGroups(visibleNodes, nodes, positions, undefined, zoneLayouts, zoneCornerOrder.current),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [visibleNodes, positions, zoneLayouts],
+  );
+
+  // A problem and its solutions (or a solution and its problems) set apart
+  // inside their zone (utils/answerSubzone.ts).
+  const subzones: AnswerSubzone[] = useMemo(
+    () => computeAnswerSubzones(nodeGroups, visibleNodes, positions),
+    [nodeGroups, visibleNodes, positions],
   );
 
   // Discussion mode reads the zones as a realm: the kingdom and its castles
@@ -66,5 +75,5 @@ export function useZoneGroups({ visibleNodes, nodes, positions, zoneLayouts, sel
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCircleRootId]);
 
-  return { nodeGroups, holds, groupSentimentByNode, circleRootSentimentByNode };
+  return { nodeGroups, subzones, holds, groupSentimentByNode, circleRootSentimentByNode };
 }

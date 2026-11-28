@@ -185,3 +185,31 @@ describe("quiet lines at rest", () => {
     expect(edge.getAttribute("stroke")).toBe("var(--danger)");
   });
 });
+
+describe("CanvasBackdrop subzones", () => {
+  const subzone = {
+    rootId: "root",
+    kind: "solutions" as const,
+    memberIds: ["root", "a", "b"],
+    outline: [
+      { x: 20, y: 20 },
+      { x: 60, y: 20 },
+      { x: 40, y: 60 },
+    ],
+    outlineIds: ["root", "a", "b"],
+  };
+
+  it("draws a drawn zone's subzone, dashed and taking no clicks", () => {
+    renderBackdrop({ subzones: [subzone] });
+    const drawn = document.querySelector('[data-testid="answer-subzone"]')!;
+    expect(drawn).not.toBeNull();
+    expect(drawn.getAttribute("points")).toBe("20,20 60,20 40,60");
+    expect(drawn.getAttribute("stroke-dasharray")).toBe("6 5");
+    expect((drawn as SVGElement).style.pointerEvents).toBe("");
+  });
+
+  it("draws no subzone for a zone that isn't drawn", () => {
+    renderBackdrop({ subzones: [{ ...subzone, rootId: "elsewhere" }] });
+    expect(document.querySelector('[data-testid="answer-subzone"]')).toBeNull();
+  });
+});

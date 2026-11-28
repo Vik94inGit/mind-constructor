@@ -8,6 +8,7 @@ import { buildTreeExport, stepPrefix, stepRank } from "../utils/textExport";
 import { ancestorChain, formatChain, readableText, writeClipboardText, zoneRootFor } from "../utils/copyScopes";
 import type { CopyScope } from "../utils/copyScopes";
 import { avoidOverlap, nodeObstacles, pickNonOverlappingPosition } from "../utils/canvasLayout";
+import type { AnswerSubzone } from "../utils/answerSubzone";
 import type { NodeGroup, Obstacle, ViewportBounds } from "../utils/canvasLayout";
 import type { Translation } from "../i18n/translations";
 import type { EdgeDoc, NodeDoc } from "../types";
@@ -22,6 +23,8 @@ interface Params {
   visibleNodes: NodeDoc[];
   positions: Map<string, Pt>;
   nodeGroups: NodeGroup[];
+  /** Each zone's problem-and-solutions subzone (utils/answerSubzone.ts), for "Extract text"'s filter. */
+  subzones?: AnswerSubzone[];
   multiSelectIds: Set<string>;
   selectedId: string | null;
   ensureNodeText: (ids: string[]) => Promise<Record<string, string>>;
@@ -59,6 +62,7 @@ export function useClipboardActions({
   visibleNodes,
   positions,
   nodeGroups,
+  subzones = [],
   multiSelectIds,
   selectedId,
   ensureNodeText,
@@ -194,10 +198,21 @@ export function useClipboardActions({
     return Array.from(collected.values());
   }
 
+  // The zone's subzone — the problem and its solutions, or the solution and
+  // its problems — for "Extract text"'s filter. Empty when it has none.
+  function collectSubzone(rootId: string): NodeDoc[] {
+    const zone = subzones.find((z) => z.rootId === rootId);
+    if (!zone) return [];
+    const byId = new Map(nodes.map((n) => [n.nodeId, n]));
+    return zone.memberIds.map((id) => byId.get(id)).filter((n): n is NodeDoc => !!n);
+  }
+
   async function extractClusterText(rootId: string) {
     const subtree = collectClusterSubtree(rootId);
     if (subtree.length === 0) return;
-    await ensureNodeText(subtree.map((n) => n.nodeId));
+    // The subzone can hold a grandchild the zone's own subtree doesn't, so its text loads too.
+    const ids = new Set([...subtree, ...collectSubzone(rootId)].map((n) => n.nodeId));
+    await ensureNodeText([...ids]);
     setExtractClusterRootId(rootId);
   }
 
@@ -363,6 +378,7 @@ export function useClipboardActions({
     openExportText,
     collectClusterSubtree,
     extractClusterText,
+    collectSubzone,
     copyNodeScope,
     pasteClipboard,
   };
