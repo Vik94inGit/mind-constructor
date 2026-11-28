@@ -22,6 +22,9 @@ interface Props {
   nodeFade?: number;
   onNodeFade?: (fade: number, save: boolean) => void;
   onToggleEmojiFirst: () => void;
+  /** "Offer ghosts": the ring of quick-add ghosts comes up by itself round each node opened (utils/offerGhosts.ts). */
+  offerGhosts?: boolean;
+  onToggleOfferGhosts?: () => void;
   /** The viewer's own emoji per type (utils/emojiFace.ts), offered while emoji first is on. */
   typeEmoji?: TypeEmoji;
   onTypeEmoji?: (type: NodeType, emoji: string | null) => void;
@@ -68,6 +71,8 @@ export function DisplayMenu({
   nodeFade,
   onNodeFade,
   onToggleEmojiFirst,
+  offerGhosts,
+  onToggleOfferGhosts,
   typeEmoji,
   onTypeEmoji,
   zoneLayout,
@@ -156,6 +161,22 @@ export function DisplayMenu({
         <span className="flex-1">{t.ui.emoji.first}</span>
         {emojiFirst && <span aria-hidden>✓</span>}
       </button>
+      {onToggleOfferGhosts && offerGhosts !== undefined && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={offerGhosts}
+          data-testid="offer-ghosts"
+          title={t.ui.offerGhosts.hint}
+          className={`flex w-full cursor-pointer items-center gap-[0.5rem] rounded-[6px] px-[0.7rem] py-[0.5rem] text-left text-[0.85rem] hover:bg-surface-2 ${
+            offerGhosts ? "font-semibold text-accent-ink" : "text-ink"
+          }`}
+          onClick={onToggleOfferGhosts}
+        >
+          <span className="flex-1">{t.ui.offerGhosts.label}</span>
+          {offerGhosts && <span aria-hidden>✓</span>}
+        </button>
+      )}
       {onNodeFade && nodeFade !== undefined && (
         // How much the nodes no one is looking at fade: none at the left, the
         // full fade at the right. Followed while sliding, saved on release.

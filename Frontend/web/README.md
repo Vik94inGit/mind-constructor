@@ -370,6 +370,11 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
 - **Hiding the ghosts** — the ring of ghosts comes up round every node you open; the 👻 at the top of
   its panel hides it for that node, and opening another brings the ghosts back. Cancelling a node
   picked from the ring hides it the same way, so it doesn't pop straight back up.
+- **Offer ghosts** — a switch in the toolbar's display menu, on by default. Turned off, the ring of
+  ghosts no longer comes up by itself round a node you open, nor round an empty map: nothing is
+  offered until the 👻 on a node's panel asks for the ring there, and opening another node puts it away
+  again. Templates and the emoji asked while writing a new node are unchanged. Kept in this browser
+  and in your account, so it follows you (`utils/offerGhosts.ts`, `Preferences.offerGhosts`).
 - **Numbering nodes in order** — its own mode ([sketch](../../docs/gestures/number-in-order.md)).
   Press *Start numbering here* beside *Step:* on your node's Modify tab. That node gets its step
   number at once (its own number if it has one, else 1), the panel and ghosts go away, and a short bar

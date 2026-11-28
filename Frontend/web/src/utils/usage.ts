@@ -73,6 +73,7 @@ export const FEATURES = [
   "quick_add",
   "quiz",
   "more_tools",
+  "offer_ghosts",
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 

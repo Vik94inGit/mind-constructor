@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import * as stateApi from "../api/state";
+import { loadOfferGhosts, saveOfferGhosts } from "../utils/offerGhosts";
 import type { Preferences } from "../api/state";
 import { useAuth } from "./AuthContext";
 import { useTheme } from "../theme/ThemeContext";
@@ -71,6 +72,7 @@ export function UserStateProvider({ children }: { children: ReactNode }) {
         if (saved.readingMode) saveReadingMode(saved.readingMode);
         if (saved.compactView !== undefined) saveCompactView(saved.compactView);
         if (saved.emojiUp !== undefined) saveEmojiFirst(saved.emojiUp);
+        if (saved.offerGhosts !== undefined) saveOfferGhosts(saved.offerGhosts);
         if (saved.typeEmoji) saveTypeEmoji(saved.typeEmoji);
         // …and whatever it doesn't have yet comes from this device.
         const local: Preferences = {
@@ -79,6 +81,7 @@ export function UserStateProvider({ children }: { children: ReactNode }) {
           readingMode: saved.readingMode ?? loadReadingMode(),
           compactView: saved.compactView ?? loadCompactView(),
           emojiUp: saved.emojiUp ?? loadEmojiFirst(),
+          offerGhosts: saved.offerGhosts ?? loadOfferGhosts(),
           typeEmoji: saved.typeEmoji ?? loadTypeEmoji(),
           // Only ever the server's: an account with nothing saved keeps every tool.
           moreTools: saved.moreTools,

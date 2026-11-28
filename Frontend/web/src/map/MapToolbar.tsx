@@ -47,6 +47,9 @@ interface Props {
   nodeFade?: number;
   onNodeFade?: (fade: number, save: boolean) => void;
   onToggleEmojiFirst: () => void;
+  /** "Offer ghosts" — see DisplayMenu. */
+  offerGhosts?: boolean;
+  onToggleOfferGhosts?: () => void;
   /** The viewer's own emoji per type — see DisplayMenu. */
   typeEmoji?: TypeEmoji;
   onTypeEmoji?: (type: NodeType, emoji: string | null) => void;
@@ -140,6 +143,8 @@ export function MapToolbar({
   nodeFade,
   onNodeFade,
   onToggleEmojiFirst,
+  offerGhosts,
+  onToggleOfferGhosts,
   typeEmoji,
   onTypeEmoji,
   zoneLayout,
@@ -340,6 +345,8 @@ export function MapToolbar({
               nodeFade={nodeFade}
               onNodeFade={onNodeFade}
               onToggleEmojiFirst={onToggleEmojiFirst}
+              offerGhosts={offerGhosts}
+              onToggleOfferGhosts={onToggleOfferGhosts}
               typeEmoji={typeEmoji}
               onTypeEmoji={onTypeEmoji}
               zoneLayout={zoneLayout}
