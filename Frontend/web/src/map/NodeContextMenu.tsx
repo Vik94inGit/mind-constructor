@@ -75,6 +75,14 @@ interface Props {
   zoneView?: { value: ZoneMode | null; onPick: (mode: ZoneMode | null) => void };
   /** The viewer's own feeling about the node (utils/feeling.ts) — for anyone, owner or not. */
   feeling?: { value: Feeling | undefined; onPick: (feeling: Feeling | null) => void };
+  /** How many nodes are on the app's clipboard; with onPasteNodes, 0 hides "Paste N nodes here". */
+  pasteCount?: number;
+  /** Pastes the copied nodes beside this node. */
+  onPasteNodes?: () => void;
+  /** Pastes whatever text was copied last as a note hanging from this node (hooks/usePasteText.ts). */
+  onPasteText?: () => void;
+  /** Opens this node's zone's text as one document. Unset when the node is in no zone. */
+  onExtractText?: () => void;
   onClose: () => void;
 }
 
@@ -104,6 +112,10 @@ export function NodeContextMenu({
   zoneStyle,
   zoneView,
   feeling,
+  pasteCount = 0,
+  onPasteNodes,
+  onPasteText,
+  onExtractText,
 }: Props) {
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement | null>(null);
@@ -135,6 +147,9 @@ export function NodeContextMenu({
     (isOwner ? 5 + (onSplit ? 1 : 0) + (onToggleBlockLock ? 1 : 0) + puzzleItemCount + (showLinks ? 1 : 0) : 0) +
     (zoneLayout ? 1 : 0) +
     (feeling ? 1 : 0) +
+    (onPasteNodes && pasteCount > 0 ? 1 : 0) +
+    (onPasteText ? 1 : 0) +
+    (onExtractText ? 1 : 0) +
     (canAttack ? 1 : 0);
   const linkItemCount = links.length + (onRemoveAllLinks && links.length > 1 ? 1 : 0);
   const itemCount =
@@ -252,6 +267,40 @@ export function NodeContextMenu({
       {mode === "root" && zoneLayout && (
         <button className={item} onClick={() => setMode("zones")}>
           {t.ui.contextMenu.zones} ›
+        </button>
+      )}
+      {mode === "root" && onPasteNodes && pasteCount > 0 && (
+        <button
+          className={item}
+          onClick={() => {
+            onPasteNodes();
+            onClose();
+          }}
+        >
+          {t.ui.clipboard.pasteHere(pasteCount)}
+        </button>
+      )}
+      {mode === "root" && onPasteText && (
+        <button
+          className={item}
+          onClick={() => {
+            onPasteText();
+            onClose();
+          }}
+        >
+          {t.ui.clipboard.pasteText}
+        </button>
+      )}
+      {mode === "root" && onExtractText && (
+        <button
+          className={item}
+          title={t.ui.node.extractTextTitle}
+          onClick={() => {
+            onExtractText();
+            onClose();
+          }}
+        >
+          {t.ui.node.extractText}
         </button>
       )}
       {mode === "root" && canAttack && (

@@ -19,6 +19,7 @@ import { usePuzzleConnect } from "../hooks/usePuzzleConnect";
 import { useMapKeyboard } from "../hooks/useMapKeyboard";
 import { useSelectionActions } from "../hooks/useSelectionActions";
 import { useNodeCreation } from "../hooks/useNodeCreation";
+import { usePasteText } from "../hooks/usePasteText";
 import { useDesktopLayout, useMediaQuery } from "../hooks/useDesktopLayout";
 import { closeOne, keepOpen, panelDevice, panelGrid, PANEL_LIMIT } from "../utils/openPanels";
 import { useVisualViewportOffset } from "../hooks/useVisualViewportOffset";
@@ -1796,6 +1797,8 @@ export function MapPage() {
   const [textNodesAt, setTextNodesAt] = useState<{ x: number; y: number } | null>(null);
   // "Split into nodes": the node whose text the Text → nodes dialog cuts up (null: a fresh text).
   const [splitNode, setSplitNode] = useState<{ nodeId: string; text: string } | null>(null);
+  // "Paste text" with a long text: what Text → nodes opens with, and the node it hangs from.
+  const [pastedText, setPastedText] = useState<{ text: string; parentId: string | null } | null>(null);
   // "Draw a picture" is choosing a picture: where it goes, or "view" for the
   // middle of what's on screen (the "+" menu).
   const [picturePickerAt, setPicturePickerAt] = useState<{ x: number; y: number } | "view" | null>(null);
@@ -1846,6 +1849,20 @@ export function MapPage() {
     onStructureMade: offerStructureUndo,
     drawnBoxOf: (nodeId) => drawnBox(nodeId, screenToCanvas),
     t,
+  });
+  const { pasteText, canPasteText } = usePasteText({
+    findSpot: (at) =>
+      findFreeSpots(at, 1, [...nodeObstacles(obstaclePoints()), ...bigNodeObstacles()], getCirclePackSpacing())[0] ?? null,
+    createFromText,
+    openTextNodes: (at, text, parentId) => {
+      setInlineEditId(null);
+      setSplitNode(null);
+      setPastedText({ text, parentId });
+      setTextNodesAt(at);
+    },
+    showNotice,
+    setActionError,
+    strings: { ...t.ui.clipboard, noRoom: t.ui.textNodes.noRoom },
   });
 
   // The map's mode and background, finishing the discussion, deleting the map
@@ -2854,6 +2871,23 @@ export function MapPage() {
           }}
           onAttack={closeMenu}
           onSplit={canSplitNode(nodeMenu.node) ? () => openSplit(nodeMenu.node) : undefined}
+          pasteCount={nodeClipboardSize()}
+          onPasteNodes={() => {
+            const node = nodeMenu.node;
+            pasteClipboard(positions.get(node.nodeId) ?? { x: node.x ?? 0, y: node.y ?? 0 });
+          }}
+          onPasteText={
+            canPasteText && !nodeMenu.node.isWeapon && !nodeMenu.node.isProtection
+              ? () => {
+                  const node = nodeMenu.node;
+                  void pasteText(positions.get(node.nodeId) ?? { x: node.x ?? 0, y: node.y ?? 0 }, node.nodeId);
+                }
+              : undefined
+          }
+          onExtractText={(() => {
+            const rootId = zoneRootFor(nodes, nodeGroups, nodeMenu.node.nodeId);
+            return rootId ? () => void extractClusterText(rootId) : undefined;
+          })()}
         />
       )}
 
@@ -2890,6 +2924,23 @@ export function MapPage() {
             closeMenu();
             pasteClipboard(at);
           }}
+          onPasteText={
+            canPasteText
+              ? () => {
+                  const at = { x: canvasMenu.canvasX, y: canvasMenu.canvasY };
+                  closeMenu();
+                  void pasteText(at);
+                }
+              : undefined
+          }
+          onExtractText={
+            visibleNodes.some((n) => !n.isWeapon && !n.isProtection)
+              ? () => {
+                  closeMenu();
+                  void openExportText();
+                }
+              : undefined
+          }
           onPick={(type) => {
             // Where the user right-clicked.
             closeMenu();
@@ -2914,6 +2965,7 @@ export function MapPage() {
             closeMenu();
             setInlineEditId(null);
             setSplitNode(null);
+            setPastedText(null);
             setTextNodesAt({ x: canvasMenu.canvasX, y: canvasMenu.canvasY });
           }}
           onTextToMap={() => {
@@ -2940,8 +2992,10 @@ export function MapPage() {
 
       {textNodesAt && (
         <TextToNodesModal
-          key={splitNode?.nodeId ?? "text"}
+          key={splitNode?.nodeId ?? (pastedText ? "pasted" : "text")}
           splitNode={splitNode ?? undefined}
+          initialText={pastedText?.text}
+          initialParentId={pastedText?.parentId ?? undefined}
           // The whole canvas counts, not just what's on screen — the question
           // is whether the map itself has room. New nodes keep the usual
           // spacing from everything already there (zones included) and the
@@ -2958,6 +3012,7 @@ export function MapPage() {
           onClose={() => {
             setTextNodesAt(null);
             setSplitNode(null);
+            setPastedText(null);
           }}
           mapNodes={visibleNodes.filter((n) => !n.isWeapon && n.nodeId !== splitNode?.nodeId).map((n) => ({ id: n.nodeId, label: linkLabel(n.nodeId) }))}
         />

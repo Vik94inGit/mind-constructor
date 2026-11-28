@@ -71,4 +71,25 @@ describe("NodeContextMenu", () => {
     expect(onPick).toHaveBeenCalledWith("hopeful");
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("pastes nodes, pastes text and extracts the zone's text, for a viewer who doesn't own the node too", () => {
+    const pasteNodes = vi.fn();
+    const pasteText = vi.fn();
+    const extract = vi.fn();
+    const { onClose } = setup({ isOwner: false, pasteCount: 2, onPasteNodes: pasteNodes, onPasteText: pasteText, onExtractText: extract });
+    fireEvent.click(screen.getByText(en.ui.clipboard.pasteHere(2)));
+    fireEvent.click(screen.getByText(en.ui.clipboard.pasteText));
+    fireEvent.click(screen.getByText(en.ui.node.extractText));
+    expect(pasteNodes).toHaveBeenCalled();
+    expect(pasteText).toHaveBeenCalled();
+    expect(extract).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it("leaves Paste nodes out when nothing was copied, and Extract text out for a node in no zone", () => {
+    setup({ pasteCount: 0, onPasteNodes: noop, onPasteText: noop });
+    expect(screen.queryByText(en.ui.clipboard.pasteHere(0))).toBeNull();
+    expect(screen.queryByText(en.ui.node.extractText)).toBeNull();
+    expect(screen.getByText(en.ui.clipboard.pasteText)).toBeTruthy();
+  });
 });
