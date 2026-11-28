@@ -41,6 +41,8 @@ interface Props {
   onToggleEmojiStill: () => void;
   onZoneNameSave: () => Promise<boolean>;
   onOrderSave: () => Promise<boolean>;
+  /** Start numbering here: number mode from this node (hooks/useNumbering.ts). */
+  onStartNumbering?: () => void;
   onToggleHidden: () => Promise<void>;
   onSetSize: (tier: SizeTier) => void;
   onSetZone: (zone: ManualZoneColor | null) => void;
@@ -57,7 +59,7 @@ interface Props {
 // NodePanel's "Modify" tab: health, what a weapon/shield points at, the
 // owner's title/zone name/step number/size/zone/symbol controls, branch
 // visibility, choosing and packing, and this node's links.
-export function ModifyTab({ node, isCreator, isMapOwner, isClusterParent, isOutcome, busy, target, protectedTarget, protectors, connectedEdges, nodeById, titleDraft, setTitleDraft, zoneNameDraft, setZoneNameDraft, orderDraft, setOrderDraft, onTitleSave, onSetEmoji, onToggleEmojiStill, onZoneNameSave, onOrderSave, onToggleHidden, onSetSize, onSetZone, onSetShape, onSetSymbol, onDeleteEdge, onSelectNode, onEdit, onStartPack, onStartChoose, onClose }: Props) {
+export function ModifyTab({ node, isCreator, isMapOwner, isClusterParent, isOutcome, busy, target, protectedTarget, protectors, connectedEdges, nodeById, titleDraft, setTitleDraft, zoneNameDraft, setZoneNameDraft, orderDraft, setOrderDraft, onTitleSave, onSetEmoji, onToggleEmojiStill, onZoneNameSave, onOrderSave, onStartNumbering, onToggleHidden, onSetSize, onSetZone, onSetShape, onSetSymbol, onDeleteEdge, onSelectNode, onEdit, onStartPack, onStartChoose, onClose }: Props) {
   const { t } = useI18n();
   return (
     <div className="mt-4">
@@ -196,7 +198,7 @@ export function ModifyTab({ node, isCreator, isMapOwner, isClusterParent, isOutc
       {/* Optional step number — a badge on the node, for describing a
           process by labeling nodes 1, 2, 3… Blank clears it. */}
       {isCreator && (
-        <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.6rem", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>
           <label htmlFor="node-order" style={{ fontSize: "0.78rem", color: "var(--ink-soft)" }}>
             {t.ui.node.order}
           </label>
@@ -222,6 +224,17 @@ export function ModifyTab({ node, isCreator, isMapOwner, isClusterParent, isOutc
             onBlur={() => void onOrderSave()}
             className="w-24 rounded-lg border border-line bg-surface px-[0.7rem] py-[0.35rem] text-[0.85rem] font-[inherit] text-ink placeholder:text-ink-soft focus:outline focus:-outline-offset-1 focus:outline-2 focus:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
           />
+          {onStartNumbering && (
+            <button
+              type="button"
+              className="inline-flex cursor-pointer items-center justify-center gap-[0.4rem] rounded-lg border border-line bg-surface px-[0.65rem] py-[0.35rem] text-[0.78rem] font-semibold text-ink transition-[background-color,border-color,opacity] duration-[120ms] enabled:hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={busy}
+              onClick={onStartNumbering}
+              title={t.ui.node.numberStartTitle}
+            >
+              {t.ui.node.numberStart}
+            </button>
+          )}
         </div>
       )}
 

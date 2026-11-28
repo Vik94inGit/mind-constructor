@@ -56,6 +56,7 @@ import { PendingNodeCard } from "../map/PendingNodeCard";
 import { CreateEdgeModal } from "../map/CreateEdgeModal";
 import { QuickAddGhosts } from "../map/QuickAddGhosts";
 import { ReparentBar } from "../map/ReparentBar";
+import { NumberingBar } from "../map/NumberingBar";
 import { NewNodePanel } from "../map/NewNodePanel";
 import { useFlipSequence } from "../hooks/useFlipSequence";
 import { NodeContextMenu } from "../map/NodeContextMenu";
@@ -106,6 +107,7 @@ import { useClipboardActions } from "../hooks/useClipboardActions";
 import { useLineDrawing } from "../hooks/useLineDrawing";
 import { useNodeDragAndDrop } from "../hooks/useNodeDragAndDrop";
 import { useReparent } from "../hooks/useReparent";
+import { useNumbering } from "../hooks/useNumbering";
 import { usePromptToQuestion } from "../hooks/usePromptToQuestion";
 import { canTurnPromptIntoQuestion } from "../utils/promptQuestion";
 import { useRestoreView } from "../hooks/useRestoreView";
@@ -204,6 +206,10 @@ export function MapPage() {
   const drawBlocked = mode.kind === "draw" ? mode.blocked : null;
   const drawSaving = mode.kind === "draw" ? mode.saving : false;
   const reparentMode = mode.kind === "reparent";
+  // Numbering nodes in order (hooks/useNumbering.ts): like changing a parent,
+  // a mode where a tap on a node is all that counts.
+  const numberMode = mode.kind === "number";
+  const tapPickMode = reparentMode || numberMode;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // The ring of ghosts is up around each node opened; the 👻 on its panel
@@ -546,7 +552,7 @@ export function MapPage() {
   // third (half on mobile) of the screen while it's open. Skipped for the
   // group-selection footer (multiSelectIds), which is a slim bar, not a tall
   // sheet.
-  const sheetOpen = chooseMode || packMode || reparentMode || !!pendingCreate || (openPanelNodes.length > 0 && multiSelectIds.size === 0);
+  const sheetOpen = chooseMode || packMode || tapPickMode || !!pendingCreate || (openPanelNodes.length > 0 && multiSelectIds.size === 0);
   // Where the map opens: back at the spot left last time when that spot
   // shows a node, else on the map's first parent (utils/openingFocus.ts),
   // never on empty canvas.
@@ -969,7 +975,7 @@ export function MapPage() {
     nodeGroups,
     chooseMode,
     // Changing a parent takes taps, like packing: no node drags meanwhile.
-    packMode: packMode || reparentMode,
+    packMode: packMode || tapPickMode,
     drawMode,
     multiSelectIds,
     moveMode,
@@ -1024,6 +1030,20 @@ export function MapPage() {
     setEdges,
     upsertEdge,
     refreshInsights,
+    setActionError,
+    closeMenu,
+    setSelectedId,
+    setMultiSelectIds,
+    t,
+  });
+
+  // Numbering nodes in the order they're tapped — see hooks/useNumbering.ts.
+  const { numberError, numberedCount, numberNext, startNumbering, numberNode, undoNumber, finishNumbering } = useNumbering({
+    mode,
+    dispatchMode,
+    nodes,
+    isOwnNode,
+    upsertNode,
     setActionError,
     closeMenu,
     setSelectedId,
@@ -1151,6 +1171,10 @@ export function MapPage() {
     if (drawMode) return;
     if (reparentMode) {
       pickNewParent(node);
+      return;
+    }
+    if (numberMode) {
+      numberNode(node);
       return;
     }
     if (packMode) {
@@ -1304,6 +1328,8 @@ export function MapPage() {
       // The parent's magnet: calls its own far nodes back in (utils/parentMagnet.ts).
       // Change parent: pick the node to hang this one from (reparent mode).
       onChangeParent={isOwnNode(panelFor) ? () => startReparent(panelFor) : undefined}
+      // Start numbering here: this node, then each one tapped next, gets the next step number.
+      onStartNumbering={isOwnNode(panelFor) ? () => startNumbering(panelFor) : undefined}
       // Swap with parent: the child takes its parent's place as head of the zone.
       onSwapWithParent={
         isOwnNode(panelFor) && zoneParentId(panelFor) ? () => void headZone(panelFor) : undefined
@@ -1493,7 +1519,7 @@ export function MapPage() {
       e,
       canvasHoldAllowed({
         pointerType: e.pointerType,
-        busyMode: drawMode || chooseMode || packMode || reparentMode || !!pendingCreate || !!inlineEditId,
+        busyMode: drawMode || chooseMode || packMode || tapPickMode || !!pendingCreate || !!inlineEditId,
         entranceActive,
         canEdit: !timeLapse && !presenting,
       }),
@@ -1509,7 +1535,7 @@ export function MapPage() {
   function doubleTapNewNode(clientX: number, clientY: number, timeStamp: number, zoneRootId: string | null): boolean {
     if (!canvasDoubleTap.tap({ x: clientX, y: clientY, t: timeStamp, target: zoneRootId ?? "" })) return false;
     const allowed = canvasDoubleTapAllowed({
-      busyMode: drawMode || chooseMode || packMode || reparentMode || !!pendingCreate || !!inlineEditId,
+      busyMode: drawMode || chooseMode || packMode || tapPickMode || !!pendingCreate || !!inlineEditId,
       entranceActive,
       canEdit: !timeLapse && !presenting,
     });
@@ -2190,7 +2216,7 @@ export function MapPage() {
             vScrollMargin={vScrollMargin}
             vScrollMarginBottom={vScrollMarginBottom}
             background={canvasBackground}
-            crosshair={chooseMode || packMode || reparentMode}
+            crosshair={chooseMode || packMode || tapPickMode}
             // A tap on the blind zone around the canvas is outside the node
             // panel too — closes it, same as empty canvas.
             onBlindZoneClick={() => {
@@ -2217,7 +2243,7 @@ export function MapPage() {
               // Select mode is left only by its Done or ☑: a tap on empty
               // canvas does nothing, so a slip never loses the selection.
               if (chooseMode) return;
-              if (packMode || reparentMode) return;
+              if (packMode || tapPickMode) return;
               if (doubleTapNewNode(e.clientX, e.clientY, e.timeStamp, null)) return;
               setSelectedId(null);
               setMultiSelectIds(new Set());
@@ -2251,7 +2277,7 @@ export function MapPage() {
                 // the panel: it closes it, same as empty canvas, instead of
                 // also stabilizing the zone underneath.
                 // A second quick tap on the zone adds a node to it.
-                if (at && !packMode && !reparentMode && doubleTapNewNode(at.clientX, at.clientY, at.timeStamp, rootId)) return;
+                if (at && !packMode && !tapPickMode && doubleTapNewNode(at.clientX, at.clientY, at.timeStamp, rootId)) return;
                 if (selectedId) {
                   setSelectedId(null);
                   return;
@@ -2677,6 +2703,8 @@ export function MapPage() {
             onFinish={finishLine}
             onExit={exitDrawMode}
           />
+        ) : numberMode ? (
+          <NumberingBar count={numberedCount} next={numberNext} error={numberError} onUndo={undoNumber} onFinish={finishNumbering} />
         ) : reparentChild ? (
           <ReparentBar
             childName={linkLabel(reparentChild.nodeId)}

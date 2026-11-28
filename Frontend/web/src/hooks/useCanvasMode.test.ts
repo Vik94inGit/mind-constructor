@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { reducer, useCanvasMode } from "./useCanvasMode";
+import { nextNumber, reducer, useCanvasMode } from "./useCanvasMode";
 
 describe("useCanvasMode reducer", () => {
   it("starts in the none mode", () => {
@@ -14,6 +14,41 @@ describe("useCanvasMode reducer", () => {
   it("reset always returns to none, from any mode", () => {
     const pack = reducer({ kind: "none" }, { type: "packStart", containerId: "c1" });
     expect(reducer(pack, { type: "reset" })).toEqual({ kind: "none" });
+  });
+
+  describe("number mode", () => {
+    const start = () => reducer({ kind: "none" }, { type: "numberStart", start: 1, first: { nodeId: "a", n: 1, prev: null } });
+
+    it("numberStart holds the first node numbered", () => {
+      expect(start()).toEqual({ kind: "number", start: 1, steps: [{ nodeId: "a", n: 1, prev: null }], error: null });
+    });
+
+    it("numberAdd appends a node once, clearing any error", () => {
+      const withErr = reducer(start(), { type: "numberSetError", error: "no" });
+      const two = reducer(withErr, { type: "numberAdd", step: { nodeId: "b", n: 2, prev: 7 } });
+      expect(two).toEqual({ kind: "number", start: 1, steps: [{ nodeId: "a", n: 1, prev: null }, { nodeId: "b", n: 2, prev: 7 }], error: null });
+      expect(reducer(two, { type: "numberAdd", step: { nodeId: "b", n: 3, prev: 2 } })).toBe(two);
+    });
+
+    it("numberUndo drops the last node numbered", () => {
+      const two = reducer(start(), { type: "numberAdd", step: { nodeId: "b", n: 2, prev: null } });
+      expect(reducer(two, { type: "numberUndo" })).toEqual(start());
+      expect(reducer(two, { type: "numberUndo", nodeId: "a" })).toMatchObject({ steps: [{ nodeId: "b", n: 2 }] });
+      const none = reducer(start(), { type: "numberUndo" });
+      expect(none.kind === "number" && none.steps).toEqual([]);
+      expect(reducer(none, { type: "numberUndo" })).toBe(none);
+    });
+
+    it("nextNumber is one more than the last numbered, or the start", () => {
+      expect(nextNumber({ start: 4, steps: [] })).toBe(4);
+      expect(nextNumber({ start: 1, steps: [{ nodeId: "a", n: 1, prev: null }, { nodeId: "b", n: 2, prev: null }] })).toBe(2 + 1);
+    });
+
+    it("number actions do nothing outside the mode", () => {
+      expect(reducer({ kind: "none" }, { type: "numberAdd", step: { nodeId: "b", n: 2, prev: null } })).toEqual({ kind: "none" });
+      expect(reducer({ kind: "none" }, { type: "numberUndo" })).toEqual({ kind: "none" });
+      expect(reducer({ kind: "none" }, { type: "numberSetError", error: "x" })).toEqual({ kind: "none" });
+    });
   });
 
   describe("reparent mode", () => {
