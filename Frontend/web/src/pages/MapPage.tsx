@@ -2612,6 +2612,7 @@ export function MapPage() {
                 pictures={pictures}
                 positions={positions}
                 groups={minimapGroups}
+                subzones={subzones}
                 canvasW={CANVAS_W}
                 canvasH={CANVAS_H}
                 zoom={zoom}
