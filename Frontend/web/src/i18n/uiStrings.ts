@@ -380,7 +380,7 @@ export interface UiStrings {
   };
   loadingMap: string;
   /** Showing the chosen nodes in their own reading mode, zooming in when their text would overlap. */
-  display: { header: string; followMap: string; zoomedToFit: string; stillOverlap: string; cardColor: string; cardColorReset: string; resizeCard: string; cardText: string; cardShape: string; cardShapeRounded: string; cardShapeSquare: string; cardShapeRound: string; cardFitText: string; cardLookFailed: string; dots: string; zoneView: (zone: string) => string; lockBlock: string; unlockBlock: string; blockLocked: string; magnet: string; magnetHint: string; magnetNone: string; detachPiece: string; takePuzzleApart: string; attachPiece: string; zonesInView: string; mapZones: string; zoneLayoutZones: string; zoneLayoutNested: string; zoneLayoutNone: string };
+  display: { header: string; followMap: string; zoomedToFit: string; stillOverlap: string; cardColor: string; cardColorReset: string; resizeCard: string; cardText: string; cardShape: string; cardShapeRounded: string; cardShapeSquare: string; cardShapeRound: string; cardFitText: string; cardLookFailed: string; dots: string; zoneView: (zone: string) => string; lockBlock: string; unlockBlock: string; blockLocked: string; magnet: string; magnetHint: string; magnetNone: string; magnetLayouts: string; magnetLayout: Record<"ring" | "tree" | "sides", string>; magnetLayoutHint: Record<"ring" | "tree" | "sides", string>; detachPiece: string; takePuzzleApart: string; attachPiece: string; zonesInView: string; mapZones: string; zoneLayoutZones: string; zoneLayoutNested: string; zoneLayoutNone: string };
   /** Separator lines drawn between groups of nodes. */
   lines: {
     toolbar: string;
@@ -1346,6 +1346,13 @@ const en: UiStrings = {
     magnet: "Call its nodes back",
     magnetHint: "Pulls this node's own nodes that sit outside its zone back next to it",
     magnetNone: "They're all close already",
+    magnetLayouts: "Lay out:",
+    magnetLayout: { ring: "Ring", tree: "Tree", sides: "Two sides" },
+    magnetLayoutHint: {
+      ring: "Puts this node's own nodes evenly round it, in the order they already go round",
+      tree: "Puts this node's own nodes in rows under it, left to right as they stand",
+      sides: "Puts half of this node's own nodes on its left and half on its right",
+    },
     zonesInView: "Zones in view",
     mapZones: "Zones on this map",
     zoneLayoutZones: "Separate zones",

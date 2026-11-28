@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { MagnetLayout } from "../utils/magnetLayouts";
 import type { TemplateProgress } from "../utils/templateLevels";
 import * as nodesApi from "../api/nodes";
 import * as edgesApi from "../api/edges";
@@ -129,6 +130,8 @@ interface Props {
   onToggleLock?: () => void;
   /** Set on a parent with nodes of yours: pulls those outside its zone back in (utils/parentMagnet.ts), resolving to how many moved. */
   onMagnet?: () => Promise<number>;
+  /** Set on a parent with two or more nodes of yours: lays them out round it in the picked composition (utils/magnetLayouts.ts), resolving to how many moved. More tools only. */
+  onArrange?: (layout: MagnetLayout) => Promise<number>;
   /** Change parent: pick another node to hang this one from (MapPage's reparent mode). */
   onChangeParent?: () => void;
   /** Auto-pack: set on a parent — tucks its branch in for a glance, or opens it again (see InfoTab). */
@@ -200,6 +203,7 @@ export function NodePanel({
   levelProgress,
   onToggleLock,
   onMagnet,
+  onArrange,
   onChangeParent,
   onAutoPack,
   autoPacked,
@@ -699,6 +703,7 @@ export function NodePanel({
           levelProgress={levelProgress}
           onToggleLock={moreTools || textLocked ? onToggleLock : undefined}
           onMagnet={onMagnet}
+          onArrange={moreTools ? onArrange : undefined}
           onChangeParent={moreTools ? onChangeParent : undefined}
           onAutoPack={onAutoPack}
           autoPacked={autoPacked}
