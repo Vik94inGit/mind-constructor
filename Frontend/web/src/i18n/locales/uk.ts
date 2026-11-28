@@ -984,9 +984,11 @@ const ui: UiStrings = {
   exportText: {
     title: (name) => `Експорт тексту — «${name}»`,
     download: "Завантажити .md",
-    wholeZone: "Уся зона",
+    wholeZone: "Уся гілка",
     problemAndSolutions: "Проблема і рішення",
     solutionAndProblems: "Рішення і проблеми",
+    levels: "Рівні",
+    allLevels: "Усі",
   },
   summary: {
     title: (name) => `Підсумок — «${name}»`,

@@ -9,6 +9,7 @@ import type { Sentiment } from "../utils/nodeType";
 import type { EdgeDoc, LineDoc, NodeDoc, SelectedCircle } from "../types";
 import { ZONE_EDGE_DEFAULT, zoneColorFor } from "../utils/zoneStyle";
 import { ZonePatternDef } from "./ZonePattern";
+import { subzoneOutline } from "../utils/answerSubzone";
 import type { AnswerSubzone } from "../utils/answerSubzone";
 
 interface Props {
@@ -132,7 +133,6 @@ export function CanvasBackdrop({
           return n ? posFor(n) : g.outline[i];
         })
       : g.outline;
-  const drawnRoots = new Set(nodeGroups.map((g) => g.rootId));
   const pointsOf = (g: NodeGroup) =>
     cornersOf(g)
       .map((p) => `${p.x},${p.y}`)
@@ -269,30 +269,28 @@ export function CanvasBackdrop({
         );
       })}
       {/*
-        Subzones: inside a Problem's zone, the problem and the Solutions and
-        Options that answer it (a Solution's zone: the Problems it runs into)
-        get an area of their own, dashed and in the answering side's color, so
-        the answers stand out among everything else hanging from the parent.
-        Drawn only, never clicked: a tap still lands on the zone below.
+        Subzones: a Problem with the Solutions and Options that answer it (a
+        Solution with the Problems it runs into) get an area of their own,
+        dashed and in the answering side's color, a rounded line clear round
+        every member, so the answers stand out among everything else hanging
+        from the parent. A problem with its one solution gets one too. Drawn
+        only, never clicked: a tap still lands on the zone below.
       */}
       {subzones
-        .filter((z) => drawnRoots.has(z.rootId))
+        .filter((z) => !(cardBoard?.size && z.memberIds.every((id) => onBoard(id))))
         .map((z) => {
           const color = ZONE_COLORS[z.kind === "solutions" ? "positive" : "negative"];
           const dimmed = selectedCircle ? selectedCircle.rootId !== z.rootId : !!focusedZones && !focusedZones.has(z.rootId);
-          const points = z.outlineIds
-            .map((id, i) => {
-              const n = byId.get(id);
-              const p = n ? posFor(n) : z.outline[i];
-              return `${p.x},${p.y}`;
-            })
-            .join(" ");
+          const live = z.memberIds.map((id) => byId.get(id)).filter((n): n is NodeDoc => !!n);
+          const outline = live.length === z.memberIds.length ? subzoneOutline(live.map(posFor)) : z.outline;
+          if (outline.length < 3) return null;
+          const d = `M${outline.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join(" L")} Z`;
           return (
-            <polygon
+            <path
               key={`subzone-${z.rootId}`}
               data-testid="answer-subzone"
               data-subzone-kind={z.kind}
-              points={points}
+              d={d}
               data-reveal-zone={z.rootId}
               fill={color}
               fillOpacity={dimmed ? 0.05 : 0.16}

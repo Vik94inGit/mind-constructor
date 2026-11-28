@@ -8,7 +8,11 @@
 // The subzone holds the parent, its answering children and their own
 // children, except a grandchild that is itself the parent of 2+ children:
 // that branch has its own zone, and pulling it in would only add noise.
-import { branchCorners, getZoneReach } from "./canvasLayout";
+// A parent with a single answering child (a problem and its one solution)
+// gets one too, even with no zone of its own: the two are wrapped together.
+// Its outline is a rounded line round every member, clear of the cards, so
+// no member sits half outside on a corner.
+import { realmOutline } from "./canvasLayout";
 import type { NodeGroup } from "./canvasLayout";
 import { zoneParentId } from "./nodeType";
 import type { NodeDoc, NodeType } from "../types";
@@ -57,14 +61,15 @@ export function childrenByZoneParent(nodes: NodeDoc[]): Map<string, NodeDoc[]> {
 
 /**
  * Who is in `rootId`'s subzone, or null when it has none: its type has no
- * answering side, no child answers it, every child answers it (then the zone
- * itself already is the subzone), or there are fewer than 3 members to make
- * an area.
+ * answering side, or no child answers it. When every child answers and the
+ * parent heads a drawn zone (`headsZone`), the zone itself already is the
+ * subzone, so there is none either.
  */
 export function subzoneMembers(
   rootId: string,
   nodes: NodeDoc[],
   childrenOf: Map<string, NodeDoc[]> = childrenByZoneParent(nodes),
+  headsZone = (childrenOf.get(rootId) ?? []).filter(isReal).length > 1,
 ): SubzoneMembers | null {
   const root = nodes.find((n) => n.nodeId === rootId);
   if (!root || !isReal(root)) return null;
@@ -72,7 +77,8 @@ export function subzoneMembers(
   if (!kind) return null;
   const children = (childrenOf.get(rootId) ?? []).filter(isReal);
   const answering = children.filter((c) => answers(kind, c.type));
-  if (answering.length === 0 || answering.length === children.length) return null;
+  if (answering.length === 0) return null;
+  if (headsZone && answering.length === children.length) return null;
   const ids = [rootId];
   const parentIdx = [-1];
   for (const child of answering) {
@@ -88,49 +94,49 @@ export function subzoneMembers(
       parentIdx.push(i + 1);
     }
   });
-  if (ids.length < 3) return null;
   return { rootId, kind, ids, parentIdx };
+}
+
+/** How far a subzone's line stays clear of its members' centers: past the card, inside the zone's own reach. */
+export const SUBZONE_PAD = 48;
+
+/** A subzone's rounded outline round its members' positions. */
+export function subzoneOutline(pts: Pt[]): Pt[] {
+  return realmOutline(pts, SUBZONE_PAD);
 }
 
 export interface AnswerSubzone {
   rootId: string;
   kind: SubzoneKind;
+  /** Root first; the outline is drawn round all of them, live (subzoneOutline). */
   memberIds: string[];
   outline: Pt[];
-  /** The nodeId at each corner of `outline`, in the same order. */
-  outlineIds: string[];
 }
 
 /**
- * The subzone inside each drawn zone that has one. Built over the same nodes
- * the zones are, so a zone that isn't drawn (layout "none", packed away)
- * gets no subzone either.
+ * Every subzone on the map. Built over the same nodes the zones are, so
+ * packed-away nodes stay out; `hidden` drops parents whose zones are turned
+ * off (layout "none").
  */
 export function computeAnswerSubzones(
   groups: NodeGroup[],
   visibleNodes: NodeDoc[],
   positions: Map<string, Pt>,
-  reach: number = getZoneReach(),
+  hidden: (rootId: string) => boolean = () => false,
 ): AnswerSubzone[] {
   const childrenOf = childrenByZoneParent(visibleNodes);
   const byId = new Map(visibleNodes.map((n) => [n.nodeId, n]));
+  const drawn = new Set(groups.map((g) => g.rootId));
   const out: AnswerSubzone[] = [];
-  for (const g of groups) {
-    const members = subzoneMembers(g.rootId, visibleNodes, childrenOf);
+  for (const rootId of childrenOf.keys()) {
+    if (!byId.has(rootId) || hidden(rootId)) continue;
+    const members = subzoneMembers(rootId, visibleNodes, childrenOf, drawn.has(rootId));
     if (!members) continue;
     const pts = members.ids.map((id) => {
       const n = byId.get(id);
       return positions.get(id) ?? { x: n?.x ?? 0, y: n?.y ?? 0 };
     });
-    const order = branchCorners(pts, members.parentIdx, reach);
-    if (order.length < 3) continue;
-    out.push({
-      rootId: g.rootId,
-      kind: members.kind,
-      memberIds: members.ids,
-      outline: order.map((i) => pts[i]),
-      outlineIds: order.map((i) => members.ids[i]),
-    });
+    out.push({ rootId, kind: members.kind, memberIds: members.ids, outline: subzoneOutline(pts) });
   }
   return out;
 }

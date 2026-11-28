@@ -50,6 +50,11 @@ describe("subzoneMembers", () => {
     expect(subzoneMembers("p", nodes)).toBeNull();
   });
 
+  it("keeps a single answering child, the pair making the subzone", () => {
+    const nodes = [node("p", "Problem"), node("s", "Solution", "p")];
+    expect(subzoneMembers("p", nodes)?.ids).toEqual(["p", "s"]);
+  });
+
   it("has none when nothing answers, or for a type with no answering side", () => {
     expect(subzoneMembers("p", [node("p", "Problem"), node("a", "Idea", "p"), node("b", "Fail", "p")])).toBeNull();
     expect(subzoneMembers("i", [node("i", "Idea"), node("a", "Solution", "i"), node("b", "Fail", "i")])).toBeNull();
@@ -101,25 +106,44 @@ describe("subzoneMembers", () => {
 });
 
 describe("computeAnswerSubzones", () => {
-  it("outlines the subzone of a drawn zone through its members", () => {
+  const at = (nodes: NodeDoc[]) => new Map(nodes.map((n) => [n.nodeId, { x: n.x!, y: n.y! }]));
+
+  it("wraps the problem and its solutions inside a drawn zone", () => {
     const nodes = [
       node("p", "Problem", null, 500, 500),
       node("s1", "Solution", "p", 600, 450),
       node("s2", "Solution", "p", 600, 560),
       node("x", "Problematic option", "p", 380, 500),
     ];
-    const positions = new Map(nodes.map((n) => [n.nodeId, { x: n.x!, y: n.y! }]));
-    const groups = computeNodeGroups(nodes, nodes, positions, 1000);
-    const subzones = computeAnswerSubzones(groups, nodes, positions, 1000);
+    const groups = computeNodeGroups(nodes, nodes, at(nodes), 1000);
+    const subzones = computeAnswerSubzones(groups, nodes, at(nodes));
     expect(subzones).toHaveLength(1);
-    expect(subzones[0].rootId).toBe("p");
-    expect(subzones[0].kind).toBe("solutions");
-    expect([...subzones[0].outlineIds].sort()).toEqual(["p", "s1", "s2"]);
+    expect(subzones[0]).toMatchObject({ rootId: "p", kind: "solutions", memberIds: ["p", "s1", "s2"] });
+    expect(subzones[0].outline.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("draws nothing for a parent that heads no drawn zone", () => {
-    const nodes = [node("p", "Problem"), node("s1", "Solution", "p"), node("x", "Fail", "p")];
-    const positions = new Map(nodes.map((n) => [n.nodeId, { x: 0, y: 0 }]));
-    expect(computeAnswerSubzones([], nodes, positions)).toEqual([]);
+  it("wraps a problem with its one solution, though it heads no zone", () => {
+    const nodes = [node("p", "Problem", null, 500, 500), node("s", "Solution", "p", 640, 500)];
+    const subzones = computeAnswerSubzones([], nodes, at(nodes));
+    expect(subzones.map((z) => z.memberIds)).toEqual([["p", "s"]]);
+    // The rounded line runs clear round both cards, so neither sits on its edge.
+    const xs = subzones[0].outline.map((p) => p.x);
+    expect(Math.min(...xs)).toBeLessThan(500 - 40);
+    expect(Math.max(...xs)).toBeGreaterThan(640 + 40);
+  });
+
+  it("wraps a problem with one solution and another child", () => {
+    const nodes = [
+      node("p", "Problem", null, 500, 500),
+      node("s", "Solution", "p", 640, 500),
+      node("f", "Fail", "p", 360, 500),
+    ];
+    const groups = computeNodeGroups(nodes, nodes, at(nodes), 1000);
+    expect(computeAnswerSubzones(groups, nodes, at(nodes)).map((z) => z.memberIds)).toEqual([["p", "s"]]);
+  });
+
+  it("draws nothing where the zones are turned off", () => {
+    const nodes = [node("p", "Problem", null, 500, 500), node("s", "Solution", "p", 640, 500)];
+    expect(computeAnswerSubzones([], nodes, at(nodes), () => true)).toEqual([]);
   });
 });

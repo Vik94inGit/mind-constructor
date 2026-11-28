@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal } from "./Modal";
 import { useI18n } from "../i18n/I18nContext";
-import { buildTreeExport } from "../utils/textExport";
+import { buildTreeExport, exportDepths, limitDepth } from "../utils/textExport";
 import type { NodeDoc } from "../types";
 import { feature } from "../utils/usage";
 import { ErrorBanner } from "./ErrorBanner";
@@ -27,7 +27,15 @@ export function ExportTextModal({ mapName, nodes, positions, onClose, subzone }:
   // Extract text for a zone with a subzone: the whole zone, or just the
   // problem and its solutions (the solution and its problems).
   const [onlySubzone, setOnlySubzone] = useState(false);
-  const text = buildTreeExport(subzone && onlySubzone ? subzone.nodes : nodes, positions);
+  // How many levels of the tree below the top to take; null takes them all.
+  const [levels, setLevels] = useState<number | null>(null);
+  const picked = subzone && onlySubzone ? subzone.nodes : nodes;
+  const deepest = Math.max(0, ...exportDepths(picked).values());
+  const text = buildTreeExport(limitDepth(picked, levels != null && levels < deepest ? levels : null), positions);
+  const pill = (on: boolean) =>
+    `cursor-pointer rounded-full border px-3 py-[0.3rem] text-[0.82rem] font-semibold transition-[background-color,border-color] duration-[120ms] ${
+      on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink hover:bg-surface-2"
+    }`;
   useEffect(() => feature("export"), []);
 
   // Same pattern NodePanel's own Copy button already uses — a transient
@@ -73,13 +81,24 @@ export function ExportTextModal({ mapName, nodes, positions, onClose, subzone }:
               type="button"
               aria-pressed={onlySubzone === only}
               onClick={() => setOnlySubzone(only)}
-              className={`cursor-pointer rounded-full border px-3 py-[0.3rem] text-[0.82rem] font-semibold transition-[background-color,border-color] duration-[120ms] ${
-                onlySubzone === only ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink hover:bg-surface-2"
-              }`}
+              className={pill(onlySubzone === only)}
             >
               {label}
             </button>
           ))}
+        </div>
+      )}
+      {deepest >= 2 && (
+        <div role="group" aria-label={t.ui.exportText.levels} className="mb-[0.6rem] flex flex-wrap items-center gap-[0.4rem]" data-testid="extract-depth">
+          <span className="text-[0.82rem] text-ink-soft">{t.ui.exportText.levels}</span>
+          {[...Array.from({ length: deepest - 1 }, (_, i) => i + 1), null].map((n) => {
+            const on = n === null ? levels == null || levels >= deepest : levels === n;
+            return (
+              <button key={n ?? "all"} type="button" aria-pressed={on} onClick={() => setLevels(n)} className={pill(on)}>
+                {n ?? t.ui.exportText.allLevels}
+              </button>
+            );
+          })}
         </div>
       )}
       <textarea

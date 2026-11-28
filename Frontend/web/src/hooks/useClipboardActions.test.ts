@@ -214,13 +214,17 @@ describe("useClipboardActions", () => {
       expect(subtree.map((n) => n.nodeId).sort()).toEqual(["child", "grandchild", "root"]);
     });
 
-    it("extractClusterText backfills the subtree's text and sets the root id", async () => {
+    it("extractClusterText backfills the whole branch's text, every level, and sets the root id", async () => {
       const root = makeNode({ nodeId: "root" });
       const child = makeNode({ nodeId: "child", parentId: "root" });
-      const nodeGroups = [{ rootId: "root", members: [root, child], sentiment: "neutral" as const, cx: 0, cy: 0, r: 0, outline: [] }];
-      const { api, ensureNodeText, setExtractClusterRootId } = setup({ nodeGroups });
+      // A lone grandchild heads no zone, but its level still comes along.
+      const grandchild = makeNode({ nodeId: "grandchild", parentId: "child" });
+      const other = makeNode({ nodeId: "other" });
+      const visibleNodes = [root, child, grandchild, other];
+      const { api, ensureNodeText, setExtractClusterRootId } = setup({ nodes: visibleNodes, visibleNodes });
       await api.extractClusterText("root");
-      expect(ensureNodeText).toHaveBeenCalledWith(expect.arrayContaining(["root", "child"]));
+      expect(ensureNodeText).toHaveBeenCalledWith(["root", "child", "grandchild"]);
+      expect(api.collectBranch("root").map((n) => n.nodeId)).toEqual(["root", "child", "grandchild"]);
       expect(setExtractClusterRootId).toHaveBeenCalledWith("root");
     });
 

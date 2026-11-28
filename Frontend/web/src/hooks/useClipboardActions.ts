@@ -6,6 +6,8 @@ import { buildNodeClipboard, pastedExtras, readNodeClipboard, writeNodeClipboard
 import { pictureDataUrl } from "../utils/images";
 import { buildTreeExport, stepPrefix, stepRank } from "../utils/textExport";
 import { ancestorChain, formatChain, readableText, writeClipboardText, zoneRootFor } from "../utils/copyScopes";
+import { treeFrom } from "../utils/mapGraph";
+import { nodeRefId } from "../utils/nodeType";
 import type { CopyScope } from "../utils/copyScopes";
 import { avoidOverlap, nodeObstacles, pickNonOverlappingPosition } from "../utils/canvasLayout";
 import type { AnswerSubzone } from "../utils/answerSubzone";
@@ -207,10 +209,19 @@ export function useClipboardActions({
     return zone.memberIds.map((id) => byId.get(id)).filter((n): n is NodeDoc => !!n);
   }
 
+  // "Extract text…": the node's whole branch, every level below it (the
+  // modal lets the reader keep fewer levels, utils/textExport.ts limitDepth).
+  function collectBranch(rootId: string): NodeDoc[] {
+    return treeFrom(
+      rootId,
+      visibleNodes.filter((n) => !n.isWeapon && !n.isProtection),
+      (n) => nodeRefId(n.parentId),
+    );
+  }
+
   async function extractClusterText(rootId: string) {
-    const subtree = collectClusterSubtree(rootId);
-    if (subtree.length === 0) return;
-    // The subzone can hold a grandchild the zone's own subtree doesn't, so its text loads too.
+    const subtree = collectBranch(rootId);
+    if (subtree.length < 2) return;
     const ids = new Set([...subtree, ...collectSubzone(rootId)].map((n) => n.nodeId));
     await ensureNodeText([...ids]);
     setExtractClusterRootId(rootId);
@@ -379,6 +390,7 @@ export function useClipboardActions({
     collectClusterSubtree,
     extractClusterText,
     collectSubzone,
+    collectBranch,
     copyNodeScope,
     pasteClipboard,
   };

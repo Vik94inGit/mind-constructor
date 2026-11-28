@@ -190,26 +190,35 @@ describe("CanvasBackdrop subzones", () => {
   const subzone = {
     rootId: "root",
     kind: "solutions" as const,
-    memberIds: ["root", "a", "b"],
+    memberIds: ["root", "a"],
     outline: [
       { x: 20, y: 20 },
       { x: 60, y: 20 },
       { x: 40, y: 60 },
     ],
-    outlineIds: ["root", "a", "b"],
   };
+  const members = [
+    { nodeId: "root", text: "", type: "Problem", parentId: null },
+    { nodeId: "a", text: "", type: "Solution", parentId: "root" },
+  ] as unknown as React.ComponentProps<typeof CanvasBackdrop>["visibleNodes"];
 
-  it("draws a drawn zone's subzone, dashed and taking no clicks", () => {
-    renderBackdrop({ subzones: [subzone] });
+  it("draws a subzone round its members where they are now, dashed and taking no clicks", () => {
+    renderBackdrop({
+      subzones: [subzone],
+      visibleNodes: members,
+      posFor: (n) => (n.nodeId === "root" ? { x: 100, y: 100 } : { x: 300, y: 100 }),
+    });
     const drawn = document.querySelector('[data-testid="answer-subzone"]')!;
     expect(drawn).not.toBeNull();
-    expect(drawn.getAttribute("points")).toBe("20,20 60,20 40,60");
     expect(drawn.getAttribute("stroke-dasharray")).toBe("6 5");
     expect((drawn as SVGElement).style.pointerEvents).toBe("");
+    const xs = (drawn.getAttribute("d") ?? "").match(/-?\d+(?=,)/g)!.map(Number);
+    expect(Math.min(...xs)).toBeLessThan(100);
+    expect(Math.max(...xs)).toBeGreaterThan(300);
   });
 
-  it("draws no subzone for a zone that isn't drawn", () => {
-    renderBackdrop({ subzones: [{ ...subzone, rootId: "elsewhere" }] });
-    expect(document.querySelector('[data-testid="answer-subzone"]')).toBeNull();
+  it("falls back to the stored outline when a member isn't on the canvas", () => {
+    renderBackdrop({ subzones: [subzone] });
+    expect(document.querySelector('[data-testid="answer-subzone"]')!.getAttribute("d")).toBe("M20,20 L60,20 L40,60 Z");
   });
 });
