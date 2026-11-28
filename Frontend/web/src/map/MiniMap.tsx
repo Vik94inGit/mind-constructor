@@ -8,6 +8,7 @@ import { useI18n } from "../i18n/I18nContext";
 import { PictureIcon } from "./PicturePicker";
 import { overallPercent, pictureSegments } from "../utils/pictures";
 import type { PictureGroup } from "../utils/pictures";
+import type { AnswerSubzone } from "../utils/answerSubzone";
 
 // Smaller than the original per-node dots (which were 2.2px and colored one
 // per NodeType) — this brings dots back per the user's own ask, but paired
@@ -75,6 +76,9 @@ interface Props {
   // nodeGroups) — drawn here too, scaled down, so a circle is findable from
   // the minimap instead of only showing up once you've already scrolled to it.
   groups: MiniMapGroup[];
+  // The problem-and-solutions subzones (utils/answerSubzone.ts), drawn
+  // scaled down over the zones, dashed like on the canvas.
+  subzones?: AnswerSubzone[];
   canvasW: number;
   canvasH: number;
   // MapPage's own canvas zoom (see its zoom state) — wrap's scroll metrics
@@ -108,6 +112,7 @@ export const MiniMap = memo(function MiniMap({
   pictures = [],
   positions,
   groups,
+  subzones = [],
   canvasW,
   canvasH,
   zoom,
@@ -276,6 +281,24 @@ export const MiniMap = memo(function MiniMap({
             strokeWidth={0.75}
           />
         ))}
+        {/* Subzones — a problem with its solutions (a solution with its
+            problems), the same rounded outline the canvas draws, dashed and
+            in the answering side's color, over the zones. */}
+        {subzones.map((z) =>
+          z.outline.length < 3 ? null : (
+            <polygon
+              key={`subzone-${z.rootId}`}
+              data-testid="minimap-subzone"
+              points={z.outline.map((p) => `${p.x * scaleX},${p.y * scaleY}`).join(" ")}
+              fill={ZONE_COLORS[z.kind === "solutions" ? "positive" : "negative"]}
+              fillOpacity={0.3}
+              stroke={ZONE_COLORS[z.kind === "solutions" ? "positive" : "negative"]}
+              strokeOpacity={0.85}
+              strokeWidth={0.75}
+              strokeDasharray="2 1.5"
+            />
+          ),
+        )}
         {/* Manual zones — a single node's own owner-chosen zone ring (see
             MapPage's own manual-zone circle rendering and NodePanel's Info
             tab), scaled-down as a small circle instead of the fixed 55px

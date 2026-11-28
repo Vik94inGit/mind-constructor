@@ -449,7 +449,7 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   branch has its own zone and is left out, so it adds no noise. A zone whose children all answer it gets
   no subzone, since the zone already is one; a problem with just one solution gets one round the pair, even
   with no zone of its own. The line runs round every member, clear of the cards, so a child never sits
-  half outside on a corner. Drawn only, a tap still lands on the zone (`utils/answerSubzone.ts`).
+  half outside on a corner. Drawn only, a tap still lands on the zone (`utils/answerSubzone.ts`). The minimap draws them too, dashed over its zones.
 - **Node panel's top row and its connections** — the big ← → arrows and the panel's tabs (Info, Modify,
   History, …) share one row at the top of the panel, the tabs scrolling sideways when they don't all fit.
   The History tab starts with the node's *Connections*: the parent it hangs from and the children hanging
