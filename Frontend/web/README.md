@@ -365,6 +365,15 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
 - **Hiding the ghosts** — the ring of ghosts comes up round every node you open; the 👻 at the top of
   its panel hides it for that node, and opening another brings the ghosts back. Cancelling a node
   picked from the ring hides it the same way, so it doesn't pop straight back up.
+- **Numbering nodes in order** — its own mode ([sketch](../../docs/gestures/number-in-order.md)).
+  Press *Start numbering here* beside *Step:* on your node's Modify tab. That node gets its step
+  number at once (its own number if it has one, else 1), the panel and ghosts go away, and a short bar
+  (`map/NumberingBar.tsx`) says *Tap the node that comes next: it becomes 2*. Each of your nodes tapped
+  after it gets the next number on its step badge, saved straight away (`Node.order`, the same number
+  *Step:*, select mode's *Number*, text export and the presentation's order read); nodes don't drag
+  meanwhile, so a swipe pans. A node already numbered in the run, or someone else's, says why in the
+  bar and keeps its number. *Undo* gives the last node back the number it had; *Finish*, Esc or Enter
+  ends the run (`hooks/useNumbering.ts`, the `number` mode in `hooks/useCanvasMode.ts`).
 - **Changing a parent** — its own mode. Press ↪ *Change parent* on the child's Info tab. The panel and
   the ghosts go away, the child stays ringed, and a short bar
   (`map/ReparentBar.tsx`) says to tap the new parent; nodes don't drag meanwhile, so a swipe pans the

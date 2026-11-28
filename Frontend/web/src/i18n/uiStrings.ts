@@ -238,6 +238,9 @@ export interface UiStrings {
     orderPlaceholder: string;
     orderTitle: string;
     orderBadge: (order: number) => string;
+    /** Start numbering here: numbers nodes in the order they're tapped next (hooks/useNumbering.ts). */
+    numberStart: string;
+    numberStartTitle: string;
     edit: string;
     editTitle: string;
     /** Info tab: the Edit button once the text has changed — saves it. */
@@ -461,6 +464,14 @@ export interface UiStrings {
     reparentPick: (name: string) => string;
     reparentHint: string;
     reparentSame: string;
+    /** Number mode's bar (map/NumberingBar.tsx). */
+    numberTitle: (count: number) => string;
+    numberNext: (next: number) => string;
+    numberHint: string;
+    numberAlready: string;
+    numberNotOwn: string;
+    numberUndo: string;
+    numberFinish: string;
     hideGhosts: string;
     showGhosts: string;
     takeParentPlace: string;
@@ -1175,6 +1186,8 @@ const en: UiStrings = {
     orderPlaceholder: "1, 2, 3…",
     orderTitle: "Step number — label nodes 1, 2, 3… to describe a process",
     orderBadge: (n) => `Step ${n}`,
+    numberStart: "Start numbering here",
+    numberStartTitle: "This node gets its step number, then each node you tap next gets the next one, until Finish",
     edit: "Edit",
     editTitle: "Open the canvas's own inline editor (text + type)",
     saveText: "Save change",
@@ -1437,6 +1450,13 @@ const en: UiStrings = {
     reparentPick: (name) => `Tap the new parent for “${name}”`,
     reparentHint: "Its branch and its link to the old parent move to the node you tap. Tap its own parent to make it the head of the zone.",
     reparentSame: "That is already its parent.",
+    numberTitle: (count) => `Numbering: ${count} numbered`,
+    numberNext: (next) => `Tap the node that comes next: it becomes ${next}`,
+    numberHint: "Numbers are saved as you tap. Undo takes the last one back; Finish or Esc ends.",
+    numberAlready: "That node is already numbered in this run.",
+    numberNotOwn: "Only your own nodes can be numbered.",
+    numberUndo: "Undo",
+    numberFinish: "Finish",
     hideGhosts: "Hide the ghosts",
     showGhosts: "Show the ghosts again",
     takeParentPlace: "Couldn't make it the head of the zone.",

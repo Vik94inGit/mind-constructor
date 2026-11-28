@@ -131,6 +131,8 @@ interface Props {
   onMagnet?: () => Promise<number>;
   /** Change parent: pick another node to hang this one from (MapPage's reparent mode). */
   onChangeParent?: () => void;
+  /** Start numbering here: number mode from this node (hooks/useNumbering.ts). */
+  onStartNumbering?: () => void;
   /** Auto-pack: set on a parent — tucks its branch in for a glance, or opens it again (see InfoTab). */
   onAutoPack?: () => void;
   autoPacked?: boolean;
@@ -201,6 +203,7 @@ export function NodePanel({
   onToggleLock,
   onMagnet,
   onChangeParent,
+  onStartNumbering,
   onAutoPack,
   autoPacked,
   onSwapWithParent,
@@ -776,6 +779,7 @@ export function NodePanel({
           onToggleEmojiStill={() => void patch({ emojiStill: !node.emojiStill }, t.ui.emoji.failed)}
           onZoneNameSave={handleZoneNameSave}
           onOrderSave={handleOrderSave}
+          onStartNumbering={onStartNumbering}
           onToggleHidden={handleToggleHidden}
           onSetSize={(sizeTier) => patch({ sizeTier }, t.ui.errors.size)}
           onSetZone={(manualZone) => patch({ manualZone }, t.ui.errors.zone)}
