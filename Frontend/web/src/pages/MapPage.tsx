@@ -968,7 +968,7 @@ export function MapPage() {
     errorMessage: t.ui.errors.moveNodes,
     keysEnabled: !presenting && !drawMode,
   });
-  const { onNodePointerDown, magnetize, redirectParent, saveHeadPlan, dragState, groupDragState, dropTarget } = useNodeDragAndDrop({
+  const { onNodePointerDown, magnetize, arrangeAround, redirectParent, saveHeadPlan, dragState, groupDragState, dropTarget } = useNodeDragAndDrop({
     nodes,
     onCanvas: (n) => onCanvasIds.has(n.nodeId),
     positions,
@@ -1355,6 +1355,12 @@ export function MapPage() {
       onMagnet={
         nodes.some((n) => !n.isWeapon && zoneParentId(n) === panelFor.nodeId && isOwnNode(n))
           ? () => magnetize(panelFor)
+          : undefined
+      }
+      // The magnet's layouts: its own nodes round it as a ring, a tree or two sides (utils/magnetLayouts.ts).
+      onArrange={
+        nodes.filter((n) => !n.isWeapon && zoneParentId(n) === panelFor.nodeId && isOwnNode(n)).length >= 2
+          ? (layout) => arrangeAround(panelFor, layout)
           : undefined
       }
       feeling={

@@ -721,6 +721,13 @@ const ui: UiStrings = {
     magnet: "Přitáhnout jeho uzly",
     magnetHint: "Přitáhne vlastní uzly tohoto uzlu, které jsou mimo jeho zónu, zpět k němu",
     magnetNone: "Všechny už jsou blízko",
+    magnetLayouts: "Rozložit:",
+    magnetLayout: { ring: "Kruh", tree: "Strom", sides: "Dvě strany" },
+    magnetLayoutHint: {
+      ring: "Rozmístí vlastní uzly tohoto uzlu rovnoměrně kolem něj, v pořadí, v jakém kolem něj už jdou",
+      tree: "Rozmístí vlastní uzly tohoto uzlu do řad pod ním, zleva doprava, jak stojí",
+      sides: "Dá polovinu vlastních uzlů tohoto uzlu nalevo a polovinu napravo",
+    },
     zonesInView: "Zóny v zobrazení",
     mapZones: "Zóny na této mapě",
     zoneLayoutZones: "Samostatné zóny",

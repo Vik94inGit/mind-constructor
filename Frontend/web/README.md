@@ -409,7 +409,12 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   zone reaches away glides back towards it on the side it was on, and if that spot is taken it slides on
   to the nearest free one still within reach; a pulled child brings its own far children along the same
   way, and one undo puts them all back. The 🧲 *Call its nodes back* button on a parent's Info tab does the
-  same on demand, for every one of your children outside its zone. A single
+  same on demand, for every one of your children outside its zone. With More tools on, next to it
+  *Lay out:* offers three compositions for a parent with two or more of your nodes
+  (`utils/magnetLayouts.ts`): ◯ *Ring* puts them evenly round it in the order they already go round,
+  🌳 *Tree* in rows under it (four to a row) left to right as they stand, and ⇆ *Two sides* half on its
+  left and half on its right. Each child's own branch moves with it and keeps its shape, every node
+  lands on the nearest spot that covers nothing, and one undo puts them all back. A single
   node only drags in Move mode (the ✥ button), with a mouse or a finger, so looking around the map
   never moves anything: out of Move mode a swipe that starts on a node pans the map. In Move mode a
   finger drags a node once it really travels (a tap or a small graze still opens it), and on any node
