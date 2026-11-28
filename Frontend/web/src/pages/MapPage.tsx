@@ -20,6 +20,7 @@ import { usePuzzleConnect } from "../hooks/usePuzzleConnect";
 import { useMapKeyboard } from "../hooks/useMapKeyboard";
 import { useSelectionActions } from "../hooks/useSelectionActions";
 import { useNodeCreation } from "../hooks/useNodeCreation";
+import { usePasteText } from "../hooks/usePasteText";
 import { useDesktopLayout, useMediaQuery } from "../hooks/useDesktopLayout";
 import { closeOne, keepOpen, panelDevice, panelGrid, PANEL_LIMIT } from "../utils/openPanels";
 import { useVisualViewportOffset } from "../hooks/useVisualViewportOffset";
@@ -57,6 +58,7 @@ import { PendingNodeCard } from "../map/PendingNodeCard";
 import { CreateEdgeModal } from "../map/CreateEdgeModal";
 import { QuickAddGhosts } from "../map/QuickAddGhosts";
 import { ReparentBar } from "../map/ReparentBar";
+import { NumberingBar } from "../map/NumberingBar";
 import { NewNodePanel } from "../map/NewNodePanel";
 import { useFlipSequence } from "../hooks/useFlipSequence";
 import { NodeContextMenu } from "../map/NodeContextMenu";
@@ -107,6 +109,7 @@ import { useClipboardActions } from "../hooks/useClipboardActions";
 import { useLineDrawing } from "../hooks/useLineDrawing";
 import { useNodeDragAndDrop } from "../hooks/useNodeDragAndDrop";
 import { useReparent } from "../hooks/useReparent";
+import { useNumbering } from "../hooks/useNumbering";
 import { usePromptToQuestion } from "../hooks/usePromptToQuestion";
 import { canTurnPromptIntoQuestion } from "../utils/promptQuestion";
 import { useRestoreView } from "../hooks/useRestoreView";
@@ -205,6 +208,10 @@ export function MapPage() {
   const drawBlocked = mode.kind === "draw" ? mode.blocked : null;
   const drawSaving = mode.kind === "draw" ? mode.saving : false;
   const reparentMode = mode.kind === "reparent";
+  // Numbering nodes in order (hooks/useNumbering.ts): like changing a parent,
+  // a mode where a tap on a node is all that counts.
+  const numberMode = mode.kind === "number";
+  const tapPickMode = reparentMode || numberMode;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // The time-lapse (TimeLapseBar): how many nodes, oldest first, are shown,
@@ -551,7 +558,7 @@ export function MapPage() {
   // third (half on mobile) of the screen while it's open. Skipped for the
   // group-selection footer (multiSelectIds), which is a slim bar, not a tall
   // sheet.
-  const sheetOpen = chooseMode || packMode || reparentMode || !!pendingCreate || (openPanelNodes.length > 0 && multiSelectIds.size === 0);
+  const sheetOpen = chooseMode || packMode || tapPickMode || !!pendingCreate || (openPanelNodes.length > 0 && multiSelectIds.size === 0);
   // Where the map opens: back at the spot left last time when that spot
   // shows a node, else on the map's first parent (utils/openingFocus.ts),
   // never on empty canvas.
@@ -702,7 +709,7 @@ export function MapPage() {
   const bursts = useNodeBursts(mapId, nodes, positions);
 
   // The zones, their realm reading and sentiments — see hooks/useZoneGroups.ts.
-  const { nodeGroups, holds, groupSentimentByNode, circleRootSentimentByNode } = useZoneGroups({
+  const { nodeGroups, subzones, holds, groupSentimentByNode, circleRootSentimentByNode } = useZoneGroups({
     visibleNodes,
     nodes,
     positions,
@@ -967,14 +974,14 @@ export function MapPage() {
     errorMessage: t.ui.errors.moveNodes,
     keysEnabled: !presenting && !drawMode,
   });
-  const { onNodePointerDown, magnetize, redirectParent, saveHeadPlan, dragState, groupDragState, dropTarget } = useNodeDragAndDrop({
+  const { onNodePointerDown, magnetize, arrangeAround, redirectParent, saveHeadPlan, dragState, groupDragState, dropTarget } = useNodeDragAndDrop({
     nodes,
     onCanvas: (n) => onCanvasIds.has(n.nodeId),
     positions,
     nodeGroups,
     chooseMode,
     // Changing a parent takes taps, like packing: no node drags meanwhile.
-    packMode: packMode || reparentMode,
+    packMode: packMode || tapPickMode,
     drawMode,
     multiSelectIds,
     moveMode,
@@ -1029,6 +1036,20 @@ export function MapPage() {
     setEdges,
     upsertEdge,
     refreshInsights,
+    setActionError,
+    closeMenu,
+    setSelectedId,
+    setMultiSelectIds,
+    t,
+  });
+
+  // Numbering nodes in the order they're tapped — see hooks/useNumbering.ts.
+  const { numberError, numberedCount, numberNext, startNumbering, numberNode, undoNumber, finishNumbering } = useNumbering({
+    mode,
+    dispatchMode,
+    nodes,
+    isOwnNode,
+    upsertNode,
     setActionError,
     closeMenu,
     setSelectedId,
@@ -1156,6 +1177,10 @@ export function MapPage() {
     if (drawMode) return;
     if (reparentMode) {
       pickNewParent(node);
+      return;
+    }
+    if (numberMode) {
+      numberNode(node);
       return;
     }
     if (packMode) {
@@ -1309,6 +1334,8 @@ export function MapPage() {
       // The parent's magnet: calls its own far nodes back in (utils/parentMagnet.ts).
       // Change parent: pick the node to hang this one from (reparent mode).
       onChangeParent={isOwnNode(panelFor) ? () => startReparent(panelFor) : undefined}
+      // Start numbering here: this node, then each one tapped next, gets the next step number.
+      onStartNumbering={isOwnNode(panelFor) ? () => startNumbering(panelFor) : undefined}
       // Swap with parent: the child takes its parent's place as head of the zone.
       onSwapWithParent={
         isOwnNode(panelFor) && zoneParentId(panelFor) ? () => void headZone(panelFor) : undefined
@@ -1334,6 +1361,12 @@ export function MapPage() {
       onMagnet={
         nodes.some((n) => !n.isWeapon && zoneParentId(n) === panelFor.nodeId && isOwnNode(n))
           ? () => magnetize(panelFor)
+          : undefined
+      }
+      // The magnet's layouts: its own nodes round it as a ring, a tree or two sides (utils/magnetLayouts.ts).
+      onArrange={
+        nodes.filter((n) => !n.isWeapon && zoneParentId(n) === panelFor.nodeId && isOwnNode(n)).length >= 2
+          ? (layout) => arrangeAround(panelFor, layout)
           : undefined
       }
       feeling={
@@ -1498,7 +1531,7 @@ export function MapPage() {
       e,
       canvasHoldAllowed({
         pointerType: e.pointerType,
-        busyMode: drawMode || chooseMode || packMode || reparentMode || !!pendingCreate || !!inlineEditId,
+        busyMode: drawMode || chooseMode || packMode || tapPickMode || !!pendingCreate || !!inlineEditId,
         entranceActive,
         canEdit: !timeLapse && !presenting,
       }),
@@ -1514,7 +1547,7 @@ export function MapPage() {
   function doubleTapNewNode(clientX: number, clientY: number, timeStamp: number, zoneRootId: string | null): boolean {
     if (!canvasDoubleTap.tap({ x: clientX, y: clientY, t: timeStamp, target: zoneRootId ?? "" })) return false;
     const allowed = canvasDoubleTapAllowed({
-      busyMode: drawMode || chooseMode || packMode || reparentMode || !!pendingCreate || !!inlineEditId,
+      busyMode: drawMode || chooseMode || packMode || tapPickMode || !!pendingCreate || !!inlineEditId,
       entranceActive,
       canEdit: !timeLapse && !presenting,
     });
@@ -1740,6 +1773,7 @@ export function MapPage() {
     openExportText,
     collectClusterSubtree,
     extractClusterText,
+    collectSubzone,
     copyNodeScope,
     pasteClipboard,
   } = useClipboardActions({
@@ -1749,6 +1783,7 @@ export function MapPage() {
     visibleNodes,
     positions,
     nodeGroups,
+    subzones,
     multiSelectIds,
     selectedId,
     ensureNodeText,
@@ -1801,6 +1836,8 @@ export function MapPage() {
   const [textNodesAt, setTextNodesAt] = useState<{ x: number; y: number } | null>(null);
   // "Split into nodes": the node whose text the Text → nodes dialog cuts up (null: a fresh text).
   const [splitNode, setSplitNode] = useState<{ nodeId: string; text: string } | null>(null);
+  // "Paste text" with a long text: what Text → nodes opens with, and the node it hangs from.
+  const [pastedText, setPastedText] = useState<{ text: string; parentId: string | null } | null>(null);
   // "Draw a picture" is choosing a picture: where it goes, or "view" for the
   // middle of what's on screen (the "+" menu).
   const [picturePickerAt, setPicturePickerAt] = useState<{ x: number; y: number } | "view" | null>(null);
@@ -1851,6 +1888,20 @@ export function MapPage() {
     onStructureMade: offerStructureUndo,
     drawnBoxOf: (nodeId) => drawnBox(nodeId, screenToCanvas),
     t,
+  });
+  const { pasteText, canPasteText } = usePasteText({
+    findSpot: (at) =>
+      findFreeSpots(at, 1, [...nodeObstacles(obstaclePoints()), ...bigNodeObstacles()], getCirclePackSpacing())[0] ?? null,
+    createFromText,
+    openTextNodes: (at, text, parentId) => {
+      setInlineEditId(null);
+      setSplitNode(null);
+      setPastedText({ text, parentId });
+      setTextNodesAt(at);
+    },
+    showNotice,
+    setActionError,
+    strings: { ...t.ui.clipboard, noRoom: t.ui.textNodes.noRoom },
   });
 
   // The map's mode and background, finishing the discussion, deleting the map
@@ -2195,7 +2246,7 @@ export function MapPage() {
             vScrollMargin={vScrollMargin}
             vScrollMarginBottom={vScrollMarginBottom}
             background={canvasBackground}
-            crosshair={chooseMode || packMode || reparentMode}
+            crosshair={chooseMode || packMode || tapPickMode}
             // A tap on the blind zone around the canvas is outside the node
             // panel too — closes it, same as empty canvas.
             onBlindZoneClick={() => {
@@ -2222,7 +2273,7 @@ export function MapPage() {
               // Select mode is left only by its Done or ☑: a tap on empty
               // canvas does nothing, so a slip never loses the selection.
               if (chooseMode) return;
-              if (packMode || reparentMode) return;
+              if (packMode || tapPickMode) return;
               if (doubleTapNewNode(e.clientX, e.clientY, e.timeStamp, null)) return;
               setSelectedId(null);
               setMultiSelectIds(new Set());
@@ -2237,6 +2288,7 @@ export function MapPage() {
               replaying={!!timeLapse}
               onZoneMenu={(rootId, x, y) => openMenu({ kind: "zone", rootId, x, y })}
               nodeGroups={nodeGroups}
+              subzones={subzones}
               selectedCircle={map?.selectedCircle}
               focusedZones={activeFocusedZones}
               visibleNodes={visibleNodes}
@@ -2255,7 +2307,7 @@ export function MapPage() {
                 // the panel: it closes it, same as empty canvas, instead of
                 // also stabilizing the zone underneath.
                 // A second quick tap on the zone adds a node to it.
-                if (at && !packMode && !reparentMode && doubleTapNewNode(at.clientX, at.clientY, at.timeStamp, rootId)) return;
+                if (at && !packMode && !tapPickMode && doubleTapNewNode(at.clientX, at.clientY, at.timeStamp, rootId)) return;
                 if (selectedId) {
                   setSelectedId(null);
                   return;
@@ -2681,6 +2733,8 @@ export function MapPage() {
             onFinish={finishLine}
             onExit={exitDrawMode}
           />
+        ) : numberMode ? (
+          <NumberingBar count={numberedCount} next={numberNext} error={numberError} onUndo={undoNumber} onFinish={finishNumbering} />
         ) : reparentChild ? (
           <ReparentBar
             childName={linkLabel(reparentChild.nodeId)}
@@ -2861,6 +2915,23 @@ export function MapPage() {
           }}
           onAttack={closeMenu}
           onSplit={canSplitNode(nodeMenu.node) ? () => openSplit(nodeMenu.node) : undefined}
+          pasteCount={nodeClipboardSize()}
+          onPasteNodes={() => {
+            const node = nodeMenu.node;
+            pasteClipboard(positions.get(node.nodeId) ?? { x: node.x ?? 0, y: node.y ?? 0 });
+          }}
+          onPasteText={
+            canPasteText && !nodeMenu.node.isWeapon && !nodeMenu.node.isProtection
+              ? () => {
+                  const node = nodeMenu.node;
+                  void pasteText(positions.get(node.nodeId) ?? { x: node.x ?? 0, y: node.y ?? 0 }, node.nodeId);
+                }
+              : undefined
+          }
+          onExtractText={(() => {
+            const rootId = zoneRootFor(nodes, nodeGroups, nodeMenu.node.nodeId);
+            return rootId ? () => void extractClusterText(rootId) : undefined;
+          })()}
         />
       )}
 
@@ -2897,6 +2968,23 @@ export function MapPage() {
             closeMenu();
             pasteClipboard(at);
           }}
+          onPasteText={
+            canPasteText
+              ? () => {
+                  const at = { x: canvasMenu.canvasX, y: canvasMenu.canvasY };
+                  closeMenu();
+                  void pasteText(at);
+                }
+              : undefined
+          }
+          onExtractText={
+            visibleNodes.some((n) => !n.isWeapon && !n.isProtection)
+              ? () => {
+                  closeMenu();
+                  void openExportText();
+                }
+              : undefined
+          }
           onPick={(type) => {
             // Where the user right-clicked.
             closeMenu();
@@ -2921,6 +3009,7 @@ export function MapPage() {
             closeMenu();
             setInlineEditId(null);
             setSplitNode(null);
+            setPastedText(null);
             setTextNodesAt({ x: canvasMenu.canvasX, y: canvasMenu.canvasY });
           }}
           onTextToMap={() => {
@@ -2947,8 +3036,10 @@ export function MapPage() {
 
       {textNodesAt && (
         <TextToNodesModal
-          key={splitNode?.nodeId ?? "text"}
+          key={splitNode?.nodeId ?? (pastedText ? "pasted" : "text")}
           splitNode={splitNode ?? undefined}
+          initialText={pastedText?.text}
+          initialParentId={pastedText?.parentId ?? undefined}
           // The whole canvas counts, not just what's on screen — the question
           // is whether the map itself has room. New nodes keep the usual
           // spacing from everything already there (zones included) and the
@@ -2965,6 +3056,7 @@ export function MapPage() {
           onClose={() => {
             setTextNodesAt(null);
             setSplitNode(null);
+            setPastedText(null);
           }}
           mapNodes={visibleNodes.filter((n) => !n.isWeapon && n.nodeId !== splitNode?.nodeId).map((n) => ({ id: n.nodeId, label: linkLabel(n.nodeId) }))}
         />
@@ -3003,10 +3095,21 @@ export function MapPage() {
           const rootNode = nodes.find((n) => n.nodeId === extractClusterRootId);
           if (!rootNode) return null;
           // The same export, scoped to this cluster's subtree, titled after its root.
+          // A zone with a problem-and-solutions subzone can be narrowed to just that.
+          const subzoneNodes = collectSubzone(extractClusterRootId);
+          const subzoneKind = subzones.find((z) => z.rootId === extractClusterRootId)?.kind;
           return (
             <ExportTextModal
               mapName={`${rootNode.text} cluster`}
               nodes={collectClusterSubtree(extractClusterRootId)}
+              subzone={
+                subzoneKind && subzoneNodes.length > 0
+                  ? {
+                      label: subzoneKind === "solutions" ? t.ui.exportText.problemAndSolutions : t.ui.exportText.solutionAndProblems,
+                      nodes: subzoneNodes,
+                    }
+                  : undefined
+              }
               positions={positions}
               onClose={() => setExtractClusterRootId(null)}
             />

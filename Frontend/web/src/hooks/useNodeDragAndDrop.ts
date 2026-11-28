@@ -22,6 +22,8 @@ import type { NodeDoc } from "../types";
 import type { Snap } from "../utils/cardGlue";
 import { startTrail } from "../utils/followTrail";
 import { MAGNET_BUTTON_FAR_FACTOR, MAGNET_FAR_FACTOR, magnetPulls } from "../utils/parentMagnet";
+import { magnetLayout } from "../utils/magnetLayouts";
+import type { MagnetLayout } from "../utils/magnetLayouts";
 import type { Trail } from "../utils/followTrail";
 import { redirectSpot } from "../utils/edgeRedirect";
 import type { HeadPatch } from "../utils/edgeRedirect";
@@ -254,6 +256,23 @@ export function useNodeDragAndDrop({
     recordMove?.(pulled);
     await savePulls(pulls, pulled);
     return pulled.length;
+  }
+
+  // The magnet's layout variants (utils/magnetLayouts.ts): lays the parent's
+  // own nodes out round it as a ring, a tree or two sides, each branch moving
+  // with its child. How many moved; one undo step puts them back.
+  async function arrangeAround(parent: NodeDoc, layout: MagnetLayout): Promise<number> {
+    const canMove = (n: NodeDoc) => {
+      const p = positions.get(n.nodeId);
+      return isOwnNode(n) && onCanvas(n) && !n.isWeapon && !held(n) && !!p && !clearSpotFor?.(n, p.x, p.y);
+    };
+    const spots = magnetLayout(layout, parent.nodeId, nodes, positions, canMove, obstaclePoints, viewportBounds());
+    const moved = nodes.filter((n) => spots.has(n.nodeId));
+    if (moved.length === 0) return 0;
+    setActionError(null);
+    recordMove?.(moved);
+    await savePulls(spots, moved);
+    return moved.length;
   }
 
   // A new parent picked in the change-parent mode (MapPage's reparent mode):
@@ -875,6 +894,7 @@ export function useNodeDragAndDrop({
   return {
     onNodePointerDown,
     magnetize,
+    arrangeAround,
     redirectParent,
     saveHeadPlan,
     dragState: dragUI.drag,

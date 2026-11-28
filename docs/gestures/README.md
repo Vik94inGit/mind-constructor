@@ -45,11 +45,12 @@ node) must be told apart by something the user can see before they let go.
 | Group member | Drag | Drag | Moves the group, the others following its path |
 | Node, not Move mode | Swipe | Drag | Pans the map |
 | Empty canvas | Drag | Drag | Pans (touch) / marquee-selects (mouse) |
-| Empty canvas | Hold (½ s) | Right-click | Canvas menu: paste here, new node, templates, draw a picture, text → nodes, Quiz me ([sketch](canvas-tap-menu.md)) |
+| Empty canvas | Hold (½ s) | Right-click | Canvas menu: paste here, paste text, extract text, new node, templates, draw a picture, text → nodes, Quiz me ([sketch](canvas-tap-menu.md)) |
 | Empty canvas or a zone | Double-tap | Double-click | A blank new node right there (inside your own zone it joins the zone) ([sketch](double-tap-new-node.md)) |
 | Card side handle | Drag onto a card | Drag onto a card | Links the two cards |
 | Zone | Hold | Right-click | Zone menu: copy text, shape, delete, look |
 | Change-parent mode | Tap a node | Click a node | Hangs the child from it (own parent: swap) |
+| Number mode (Modify tab, *Start numbering here*) | Tap a node | Click a node | Gives it the next step number; Undo takes the last back, Finish / Esc / Enter ends ([sketch](number-in-order.md)) |
 | Strong attack, discussion | Tap the attack | Hover it or its target | Pac-Man run to the node it hit |
 | Parent's − / +N pill | Tap (− once the node is selected) | Click (− also on hover) | Packs its children in / opens them again; beside an icon, above a card ([sketch](pack-children.md)) |
 | Packed parent (+N) | Double-tap | Double-click (instead of editing) | Opens its children again, as +N does ([sketch](double-tap-unpack.md)) |

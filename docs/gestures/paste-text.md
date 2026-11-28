@@ -71,4 +71,8 @@ article paragraph.
 
 ## Decision
 
-To be filled in after the test.
+Built first as menu rows (2026-11-28, Viktor asked for paste and extract text in the long-press /
+right-click menu): the canvas menu and a node's menu both have **Paste text here**, beside the
+existing *Paste N nodes here*, and **Extract text…**. Short and long text behave as sketched above
+(`hooks/usePasteText.ts`); from a node's menu the note hangs from that node. Ctrl/Cmd+V for outside
+text and the Undo button on the notice are not built yet.

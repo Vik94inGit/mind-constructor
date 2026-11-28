@@ -144,10 +144,15 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   350 ms and 24 px count, read off the canvas's own clicks so Safari's taps work too
   (`hooks/useCanvasDoubleTap.ts`). Off while drawing, choosing, packing, changing a parent, naming a
   node, during the entrance and while replaying or presenting. A double-tap on a node is unchanged.
-- **Right-click on empty canvas** (on touch: hold a finger still on empty canvas for half a second, `hooks/useCanvasHoldMenu.ts`) — a menu at that point: *Paste here*, *New node ▸*
+- **Right-click on empty canvas** (on touch: hold a finger still on empty canvas for half a second, `hooks/useCanvasHoldMenu.ts`) — a menu at that point: *Paste here* (copied nodes), *Paste text here*, *Extract text…* (the whole map's text as one document), *New node ▸*
   (a submenu of the node types), *Analyze a problem* / *Make a decision* / *Plan a goal* / *Look back
   (retrospective)* / *Develop an idea* (grows that map kind's starter structure right there, see `utils/templates.ts`),
   *Draw a picture…* (below), *Text → nodes here* and *Text → map*. See `src/map/CanvasContextMenu.tsx`.
+  A node's own menu (right-click, or hold on touch) has the same three: *Paste N nodes here* (beside
+  it), *Paste text here* (hanging from it) and *Extract text…* (its zone). **Paste text** reads the last
+  text copied anywhere (iPhone asks with its own small Paste bubble): one short paragraph becomes a
+  note straight away, a longer or several-paragraph text opens *Text → nodes* with it filled in, to keep
+  as one note or split (`hooks/usePasteText.ts`, `utils/pasteText.ts`).
 - **Template levels** — a template asks its questions in rounds (`Node.level`, `utils/templates.ts`). Only
   the first round shows when a template grows ("Added 5 questions. 2 more levels open once these are
   answered"); a later round's ghosts are saved but kept off the canvas until every question of the
@@ -370,6 +375,15 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   offered until the 👻 on a node's panel asks for the ring there, and opening another node puts it away
   again. Templates and the emoji asked while writing a new node are unchanged. Kept in this browser
   and in your account, so it follows you (`utils/offerGhosts.ts`, `Preferences.offerGhosts`).
+- **Numbering nodes in order** — its own mode ([sketch](../../docs/gestures/number-in-order.md)).
+  Press *Start numbering here* beside *Step:* on your node's Modify tab. That node gets its step
+  number at once (its own number if it has one, else 1), the panel and ghosts go away, and a short bar
+  (`map/NumberingBar.tsx`) says *Tap the node that comes next: it becomes 2*. Each of your nodes tapped
+  after it gets the next number on its step badge, saved straight away (`Node.order`, the same number
+  *Step:*, select mode's *Number*, text export and the presentation's order read); nodes don't drag
+  meanwhile, so a swipe pans. A node already numbered in the run, or someone else's, says why in the
+  bar and keeps its number. *Undo* gives the last node back the number it had; *Finish*, Esc or Enter
+  ends the run (`hooks/useNumbering.ts`, the `number` mode in `hooks/useCanvasMode.ts`).
 - **Changing a parent** — its own mode. Press ↪ *Change parent* on the child's Info tab. The panel and
   the ghosts go away, the child stays ringed, and a short bar
   (`map/ReparentBar.tsx`) says to tap the new parent; nodes don't drag meanwhile, so a swipe pans the
@@ -405,7 +419,12 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   zone reaches away glides back towards it on the side it was on, and if that spot is taken it slides on
   to the nearest free one still within reach; a pulled child brings its own far children along the same
   way, and one undo puts them all back. The 🧲 *Call its nodes back* button on a parent's Info tab does the
-  same on demand, for every one of your children outside its zone. A single
+  same on demand, for every one of your children outside its zone. With More tools on, next to it
+  *Lay out:* offers three compositions for a parent with two or more of your nodes
+  (`utils/magnetLayouts.ts`): ◯ *Ring* puts them evenly round it in the order they already go round,
+  🌳 *Tree* in rows under it (four to a row) left to right as they stand, and ⇆ *Two sides* half on its
+  left and half on its right. Each child's own branch moves with it and keeps its shape, every node
+  lands on the nearest spot that covers nothing, and one undo puts them all back. A single
   node only drags in Move mode (the ✥ button), with a mouse or a finger, so looking around the map
   never moves anything: out of Move mode a swipe that starts on a node pans the map. In Move mode a
   finger drags a node once it really travels (a tap or a small graze still opens it), and on any node
@@ -418,8 +437,17 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
 - **Zone menu** — holding or right-clicking a zone (`map/ZoneMenu.tsx`), or its name chip's menu, offers
   *Present this zone* (a presentation of only that zone, castles inside it included), *Copy as text* (every
   node in it, in map order), *Extract text…* (the zone and the castles inside it as one document to read or
-  copy, the same export as the Info tab of the zone's parent), one *Shape* for your nodes in it, and
+  copy, the same export as the Info tab of the zone's parent; a zone with a subzone can narrow it to just
+  *Problem and solutions* or *Solution and problems*), one *Shape* for your nodes in it, and
   *Delete* for them, above its view, layout and look.
+- **Problem and solutions subzone** — inside a Problem's (or Problematic option's) zone, the problem and
+  the Solutions and Options that answer it get a dashed area of their own in the solutions' colour, so the
+  answers stand out among everything else hanging from it; a Solution's (or Option's) zone sets apart the
+  Problems and Problematic options it runs into the same way. It comes on its own, from the node types,
+  and holds the answers' own children too, except a grandchild that is the parent of 2+ children: that
+  branch has its own zone and is left out, so it adds no noise. A zone whose children all answer it gets
+  no subzone, since the zone already is one. Drawn only, a tap still lands on the zone
+  (`utils/answerSubzone.ts`).
 - **Node panel's top row and its connections** — the big ← → arrows and the panel's tabs (Info, Modify,
   History, …) share one row at the top of the panel, the tabs scrolling sideways when they don't all fit.
   The History tab starts with the node's *Connections*: the parent it hangs from and the children hanging

@@ -25,6 +25,10 @@ interface Props {
    * pieces hang from, and it can keep only what no piece took.
    */
   splitNode?: { nodeId: string; text: string };
+  /** "Paste text" with a long text: the write step opens with it already filled in. */
+  initialText?: string;
+  /** "Paste text" from a node's menu: the main node hangs from that node. */
+  initialParentId?: string;
 }
 
 // "Text → nodes", right on the map (the canvas right-click menu): the same
@@ -38,18 +42,18 @@ interface Props {
 //      and let the user choose which pieces to pack into the main node.
 // With `splitNode` it starts at step 2 on that node's own text (node panel →
 // Modify → "Split into nodes", or the node's right-click / long-press menu).
-export function TextToNodesModal({ findSpots, onCreate, onClose, mapNodes = [], splitNode }: Props) {
+export function TextToNodesModal({ findSpots, onCreate, onClose, mapNodes = [], splitNode, initialText, initialParentId }: Props) {
   const { t } = useI18n();
   const s = t.ui.textNodes;
   const [step, setStep] = useState<"write" | "mark" | "pack">(splitNode ? "mark" : "write");
-  const [text, setText] = useState(splitNode?.text ?? "");
+  const [text, setText] = useState(splitNode?.text ?? initialText ?? "");
   const [withRoot, setWithRoot] = useState(!splitNode);
   // Split mode: the node keeps only what no piece took.
   const [takeOut, setTakeOut] = useState(true);
   const [rootType, setRootType] = useState<NodeType>("Problem");
   const [pieces, setPieces] = useState<TextPiece[]>([]);
   // A node on the map the main node hangs from; "" for none.
-  const [rootParentId, setRootParentId] = useState("");
+  const [rootParentId, setRootParentId] = useState(initialParentId ?? "");
   // Step 3: the spots the map has room for, and the pieces chosen to pack.
   const [spots, setSpots] = useState<Pt[]>([]);
   const [packed, setPacked] = useState<Set<string>>(new Set());

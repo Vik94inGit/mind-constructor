@@ -240,6 +240,9 @@ export interface UiStrings {
     orderPlaceholder: string;
     orderTitle: string;
     orderBadge: (order: number) => string;
+    /** Start numbering here: numbers nodes in the order they're tapped next (hooks/useNumbering.ts). */
+    numberStart: string;
+    numberStartTitle: string;
     edit: string;
     editTitle: string;
     /** Info tab: the Edit button once the text has changed — saves it. */
@@ -382,7 +385,7 @@ export interface UiStrings {
   };
   loadingMap: string;
   /** Showing the chosen nodes in their own reading mode, zooming in when their text would overlap. */
-  display: { header: string; followMap: string; zoomedToFit: string; stillOverlap: string; cardColor: string; cardColorReset: string; resizeCard: string; cardText: string; cardShape: string; cardShapeRounded: string; cardShapeSquare: string; cardShapeRound: string; cardFitText: string; cardLookFailed: string; dots: string; zoneView: (zone: string) => string; lockBlock: string; unlockBlock: string; blockLocked: string; magnet: string; magnetHint: string; magnetNone: string; detachPiece: string; takePuzzleApart: string; attachPiece: string; zonesInView: string; mapZones: string; zoneLayoutZones: string; zoneLayoutNested: string; zoneLayoutNone: string };
+  display: { header: string; followMap: string; zoomedToFit: string; stillOverlap: string; cardColor: string; cardColorReset: string; resizeCard: string; cardText: string; cardShape: string; cardShapeRounded: string; cardShapeSquare: string; cardShapeRound: string; cardFitText: string; cardLookFailed: string; dots: string; zoneView: (zone: string) => string; lockBlock: string; unlockBlock: string; blockLocked: string; magnet: string; magnetHint: string; magnetNone: string; magnetLayouts: string; magnetLayout: Record<"ring" | "tree" | "sides", string>; magnetLayoutHint: Record<"ring" | "tree" | "sides", string>; detachPiece: string; takePuzzleApart: string; attachPiece: string; zonesInView: string; mapZones: string; zoneLayoutZones: string; zoneLayoutNested: string; zoneLayoutNone: string };
   /** Separator lines drawn between groups of nodes. */
   lines: {
     toolbar: string;
@@ -428,6 +431,11 @@ export interface UiStrings {
     copyWholeMap: string;
     paste: (count: number) => string;
     pasteHere: (count: number) => string;
+    /** Node / canvas menu: the system clipboard's text as a note (hooks/usePasteText.ts). */
+    pasteText: string;
+    pastedNote: string;
+    noText: string;
+    readFailed: string;
     storeFailed: string;
     copyFailed: string;
   };
@@ -463,6 +471,14 @@ export interface UiStrings {
     reparentPick: (name: string) => string;
     reparentHint: string;
     reparentSame: string;
+    /** Number mode's bar (map/NumberingBar.tsx). */
+    numberTitle: (count: number) => string;
+    numberNext: (next: number) => string;
+    numberHint: string;
+    numberAlready: string;
+    numberNotOwn: string;
+    numberUndo: string;
+    numberFinish: string;
     hideGhosts: string;
     showGhosts: string;
     takeParentPlace: string;
@@ -651,7 +667,14 @@ export interface UiStrings {
     moveDown: (slide: string) => string;
     automaticOrder: string;
   };
-  exportText: { title: (mapName: string) => string; download: string };
+  exportText: {
+    title: (mapName: string) => string;
+    download: string;
+    /** Extract text's filter: the whole zone, or just its subzone (utils/answerSubzone.ts). */
+    wholeZone: string;
+    problemAndSolutions: string;
+    solutionAndProblems: string;
+  };
   summary: { title: (mapName: string) => string; nodes: (count: number) => string; members: (count: number) => string };
   cardMenuLabel: string;
   /** The "Think it through" flow — see thinkStrings.ts. */
@@ -1181,6 +1204,8 @@ const en: UiStrings = {
     orderPlaceholder: "1, 2, 3…",
     orderTitle: "Step number — label nodes 1, 2, 3… to describe a process",
     orderBadge: (n) => `Step ${n}`,
+    numberStart: "Start numbering here",
+    numberStartTitle: "This node gets its step number, then each node you tap next gets the next one, until Finish",
     edit: "Edit",
     editTitle: "Open the canvas's own inline editor (text + type)",
     saveText: "Save change",
@@ -1352,6 +1377,13 @@ const en: UiStrings = {
     magnet: "Call its nodes back",
     magnetHint: "Pulls this node's own nodes that sit outside its zone back next to it",
     magnetNone: "They're all close already",
+    magnetLayouts: "Lay out:",
+    magnetLayout: { ring: "Ring", tree: "Tree", sides: "Two sides" },
+    magnetLayoutHint: {
+      ring: "Puts this node's own nodes evenly round it, in the order they already go round",
+      tree: "Puts this node's own nodes in rows under it, left to right as they stand",
+      sides: "Puts half of this node's own nodes on its left and half on its right",
+    },
     zonesInView: "Zones in view",
     mapZones: "Zones on this map",
     zoneLayoutZones: "Separate zones",
@@ -1403,6 +1435,10 @@ const en: UiStrings = {
     copyWholeMap: "Copy whole map",
     paste: (n) => `Paste ${n} node${n === 1 ? "" : "s"}`,
     pasteHere: (n) => `Paste ${n} node${n === 1 ? "" : "s"} here`,
+    pasteText: "Paste text here",
+    pastedNote: "Pasted as a note.",
+    noText: "There's no text on the clipboard — copy some first.",
+    readFailed: "Couldn't read the clipboard — this browser blocked it.",
     storeFailed: "Couldn't keep the copy — this browser blocked storage.",
     copyFailed: "Copy failed",
   },
@@ -1443,6 +1479,13 @@ const en: UiStrings = {
     reparentPick: (name) => `Tap the new parent for “${name}”`,
     reparentHint: "Its branch and its link to the old parent move to the node you tap. Tap its own parent to make it the head of the zone.",
     reparentSame: "That is already its parent.",
+    numberTitle: (count) => `Numbering: ${count} numbered`,
+    numberNext: (next) => `Tap the node that comes next: it becomes ${next}`,
+    numberHint: "Numbers are saved as you tap. Undo takes the last one back; Finish or Esc ends.",
+    numberAlready: "That node is already numbered in this run.",
+    numberNotOwn: "Only your own nodes can be numbered.",
+    numberUndo: "Undo",
+    numberFinish: "Finish",
     hideGhosts: "Hide the ghosts",
     showGhosts: "Show the ghosts again",
     takeParentPlace: "Couldn't make it the head of the zone.",
@@ -1582,7 +1625,13 @@ const en: UiStrings = {
     moveDown: (slide) => `Move down: ${slide}`,
     automaticOrder: "Back to automatic order",
   },
-  exportText: { title: (name) => `Export text — "${name}"`, download: "Download .md" },
+  exportText: {
+    title: (name) => `Export text — "${name}"`,
+    download: "Download .md",
+    wholeZone: "Whole zone",
+    problemAndSolutions: "Problem and solutions",
+    solutionAndProblems: "Solution and problems",
+  },
   summary: {
     title: (name) => `Summary — "${name}"`,
     nodes: (n) => `${n} node(s)`,

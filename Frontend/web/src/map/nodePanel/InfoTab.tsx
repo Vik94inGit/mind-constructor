@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { MAGNET_LAYOUTS } from "../../utils/magnetLayouts";
+import type { MagnetLayout } from "../../utils/magnetLayouts";
 import { LevelProgress } from "./LevelProgress";
 import type { TemplateProgress } from "../../utils/templateLevels";
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
@@ -43,6 +45,8 @@ interface Props {
   onToggleLock?: () => void;
   /** Calls this parent's far nodes back in — see NodePanel's own prop. */
   onMagnet?: () => Promise<number>;
+  /** Lays this parent's nodes out round it — see NodePanel's own prop. */
+  onArrange?: (layout: MagnetLayout) => Promise<number>;
   /** Change parent: pick another node to hang this one from. */
   onChangeParent?: () => void;
   /** Auto-pack (utils/autoPack.ts): set on a parent — tucks its branch in, or opens it again when `autoPacked`. */
@@ -93,7 +97,7 @@ interface Props {
 // NodePanel's Info tab: the node's title and full text (editable in place for
 // its owner), the puzzle card's fill, lock, copy/delete, and — on a node with
 // no branch yet — growing a template from it.
-export function InfoTab({ node, isCreator, busy, cardFill, feeling, cardLook, textLocked, levelLock, levelProgress, onToggleLock, onMagnet, onChangeParent, onSwapWithParent, onPromptToQuestion, onMoveToMap, onAutoPack, autoPacked = false, textareaRef, readonlyTextRef, textDraft, setTextDraft, expanded, setExpanded, textHeight, copied, templateKind, onTextSave, onCopyText, copyScopes, onExtractText, onDelete, onTemplate, onClose, imagesSection, pictureMap, pictureList, onDropImages, onStepNode, onSplitText, onCarryText }: Props) {
+export function InfoTab({ node, isCreator, busy, cardFill, feeling, cardLook, textLocked, levelLock, levelProgress, onToggleLock, onMagnet, onArrange, onChangeParent, onSwapWithParent, onPromptToQuestion, onMoveToMap, onAutoPack, autoPacked = false, textareaRef, readonlyTextRef, textDraft, setTextDraft, expanded, setExpanded, textHeight, copied, templateKind, onTextSave, onCopyText, copyScopes, onExtractText, onDelete, onTemplate, onClose, imagesSection, pictureMap, pictureList, onDropImages, onStepNode, onSplitText, onCarryText }: Props) {
   const { t } = useI18n();
   const [dragOver, setDragOver] = useState(false);
   // Pasted text that didn't fit (utils/nodeText.ts), offered for a new node.
@@ -424,7 +428,7 @@ export function InfoTab({ node, isCreator, busy, cardFill, feeling, cardLook, te
           )}
         </div>
       )}
-      {onMagnet && <MagnetButton onMagnet={onMagnet} />}
+      {(onMagnet || onArrange) && <MagnetButton onMagnet={onMagnet} onArrange={onArrange} />}
       {isCreator && onToggleLock && (
         // Lock/unlock: a locked block can't be moved, clicked into
         // another piece or have its text edited.
@@ -572,30 +576,49 @@ export function InfoTab({ node, isCreator, busy, cardFill, feeling, cardLook, te
 }
 
 // The parent's magnet: one press pulls its own nodes that sit outside its zone
-// back in, and says so when they were all close already.
-function MagnetButton({ onMagnet }: { onMagnet: () => Promise<number> }) {
+// back in, and says so when they were all close already. With More tools it
+// also offers a few layouts to lay them out round the parent
+// (utils/magnetLayouts.ts); undo puts them back.
+function MagnetButton({ onMagnet, onArrange }: { onMagnet?: () => Promise<number>; onArrange?: (layout: MagnetLayout) => Promise<number> }) {
   const { t } = useI18n();
   const [state, setState] = useState<"idle" | "busy" | "none">("idle");
-  async function run() {
+  async function run(action: () => Promise<number>) {
     setState("busy");
     try {
-      setState((await onMagnet()) === 0 ? "none" : "idle");
+      setState((await action()) === 0 ? "none" : "idle");
     } catch {
       setState("idle");
     }
   }
+  const chip =
+    "cursor-pointer rounded-md border border-line px-2 py-[0.2rem] text-[0.75rem] font-semibold text-ink hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50";
   return (
     <div className="mb-2 flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        className="cursor-pointer rounded-md border border-line px-2 py-[0.2rem] text-[0.75rem] font-semibold text-ink hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
-        title={t.ui.display.magnetHint}
-        disabled={state === "busy"}
-        onClick={run}
-      >
-        🧲 {t.ui.display.magnet}
-      </button>
+      {onMagnet && (
+        <button type="button" className={chip} title={t.ui.display.magnetHint} disabled={state === "busy"} onClick={() => void run(onMagnet)}>
+          🧲 {t.ui.display.magnet}
+        </button>
+      )}
+      {onArrange && (
+        <span role="group" aria-label={t.ui.display.magnetLayouts} className="flex flex-wrap items-center gap-1">
+          <span className="text-[0.75rem] text-ink-soft">{t.ui.display.magnetLayouts}</span>
+          {MAGNET_LAYOUTS.map((layout) => (
+            <button
+              key={layout}
+              type="button"
+              className={chip}
+              title={t.ui.display.magnetLayoutHint[layout]}
+              disabled={state === "busy"}
+              onClick={() => void run(() => onArrange(layout))}
+            >
+              {MAGNET_LAYOUT_ICON[layout]} {t.ui.display.magnetLayout[layout]}
+            </button>
+          ))}
+        </span>
+      )}
       {state === "none" && <span className="text-[0.75rem] text-ink-soft">{t.ui.display.magnetNone}</span>}
     </div>
   );
 }
+
+const MAGNET_LAYOUT_ICON: Record<MagnetLayout, string> = { ring: "◯", tree: "🌳", sides: "⇆" };

@@ -24,7 +24,24 @@ export type CanvasMode =
   | { kind: "pack"; containerId: string; picks: Set<string>; error: string | null }
   | { kind: "draw"; points: Pt[]; hover: Pt | null; blocked: DrawBlockReason | null; saving: boolean }
   // Changing a node's parent: the next node tapped becomes `childId`'s parent.
-  | { kind: "reparent"; childId: string; error: string | null };
+  | { kind: "reparent"; childId: string; error: string | null }
+  // Numbering nodes in order: `steps` are the nodes numbered so far in this
+  // run, each with the number it got and the one it had before (for Undo);
+  // the next node tapped gets one more than the last (nextNumber,
+  // docs/gestures/number-in-order.md).
+  | { kind: "number"; start: number; steps: NumberStep[]; error: string | null };
+
+export interface NumberStep {
+  nodeId: string;
+  n: number;
+  prev: number | null;
+}
+
+/** The number the next node tapped in number mode gets. */
+export function nextNumber(mode: { start: number; steps: NumberStep[] }): number {
+  const last = mode.steps[mode.steps.length - 1];
+  return last ? last.n + 1 : mode.start;
+}
 
 export type CanvasModeAction =
   | { type: "reset" }
@@ -42,7 +59,12 @@ export type CanvasModeAction =
   | { type: "drawSetBlocked"; blocked: DrawBlockReason | null }
   | { type: "drawSetSaving"; saving: boolean }
   | { type: "reparentStart"; childId: string }
-  | { type: "reparentSetError"; error: string | null };
+  | { type: "reparentSetError"; error: string | null }
+  | { type: "numberStart"; start: number; first: NumberStep }
+  | { type: "numberAdd"; step: NumberStep }
+  // Takes `nodeId`'s number off the run (a save that failed), else the last one (Undo).
+  | { type: "numberUndo"; nodeId?: string }
+  | { type: "numberSetError"; error: string | null };
 
 const NONE: CanvasMode = { kind: "none" };
 
@@ -91,6 +113,20 @@ export function reducer(state: CanvasMode, action: CanvasModeAction): CanvasMode
       return { kind: "reparent", childId: action.childId, error: null };
     case "reparentSetError":
       return state.kind === "reparent" ? { ...state, error: action.error } : state;
+    case "numberStart":
+      return { kind: "number", start: action.start, steps: [action.first], error: null };
+    case "numberAdd":
+      if (state.kind !== "number" || state.steps.some((s) => s.nodeId === action.step.nodeId)) return state;
+      return { ...state, steps: [...state.steps, action.step], error: null };
+    case "numberUndo":
+      if (state.kind !== "number" || state.steps.length === 0) return state;
+      if (action.nodeId) {
+        if (!state.steps.some((s) => s.nodeId === action.nodeId)) return state;
+        return { ...state, steps: state.steps.filter((s) => s.nodeId !== action.nodeId) };
+      }
+      return { ...state, steps: state.steps.slice(0, -1), error: null };
+    case "numberSetError":
+      return state.kind === "number" ? { ...state, error: action.error } : state;
     default:
       return state;
   }
