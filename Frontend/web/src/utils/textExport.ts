@@ -8,28 +8,20 @@ export const stepPrefix = (n: NodeDoc) => (n.order != null ? `${n.order}. ` : ""
 
 // Walks the map's branch tree (Node.parentId — the same lineage
 // nodeGroups/branch-arrows already read on the canvas, not the separate
-// Link/Edge graph) and formats it as one plain-text/markdown document: one
-// section per node that has 1+ direct children, headed by that parent's
-// own text, followed by a bulleted list of its children's text. Nodes are
-// ordered top-to-bottom, then left-to-right, at every level — both the
-// sections themselves (ordered by their own parent's position) and each
-// section's own bullet list (ordered by each child's position) — so the
-// document reads in the same spatial order the canvas itself does. A node
-// with grandchildren gets its own section further down (as a parent in its
-// own right), so it shows up twice — once as a bullet under its parent,
-// once as its own heading — same as a nested outline reads, just flattened
-// into sections instead of indentation.
+// Link/Edge graph) and writes it as one markdown outline: each top node
+// that has children is a "## Type: text" heading, and everything below it
+// follows as nested bullets, each node once, its children indented under
+// it. A long text's later lines stay indented under its first. Nodes are
+// ordered by step number, then top-to-bottom, then left-to-right, at every
+// level, so the document reads in the order the canvas does.
 //
 // Auto-spawned weapon/protection nodes are excluded entirely (isWeapon/
-// isProtection) — they're combat artifacts hung off a target via
-// targetNodeId/protectsNodeId, not part of the argument tree a parentId
-// walk is meant to capture, and would otherwise flood the export with
-// every attack/shield ever made instead of the map's actual content.
+// isProtection) — they're combat artifacts hung off a target, not part of
+// the argument tree, and would otherwise flood the export.
 //
-// A node that's neither a parent-with-children nor anyone's child (no
-// branch at all, fully disconnected) would otherwise never appear anywhere
-// in this section format; those are collected into one trailing "Other
-// nodes" section instead of silently dropped.
+// A node with no branch at all (neither a parent nor anyone's child in the
+// list) is collected into one trailing "Other nodes" section instead of
+// silently dropped.
 export function buildTreeExport(
   allNodes: NodeDoc[],
   positions: Map<string, { x: number; y: number }>,
@@ -46,8 +38,7 @@ export function buildTreeExport(
   }
 
   // Falls back to the node's own stored x/y if this particular id has no
-  // entry in `positions` (e.g. called with a stale/partial map) — never
-  // throws on a lookup miss, just orders that node last-ish at (0,0).
+  // entry in `positions` — never throws on a lookup miss.
   function pos(n: NodeDoc) {
     return positions.get(n.nodeId) ?? { x: n.x ?? 0, y: n.y ?? 0 };
   }
@@ -56,27 +47,48 @@ export function buildTreeExport(
     const pb = pos(b);
     return stepRank(a) - stepRank(b) || pa.y - pb.y || pa.x - pb.x;
   }
-
-  const parents = Array.from(childrenByParent.keys())
-    .map((id) => byId.get(id)!)
-    .sort(byPosition);
+  const label = (n: NodeDoc) => `${stepPrefix(n)}${n.type}: `;
 
   const lines: string[] = [];
-  for (const parent of parents) {
-    const children = childrenByParent.get(parent.nodeId)!.slice().sort(byPosition);
-    lines.push(`## ${stepPrefix(parent)}${parent.type}: ${parent.text}`);
-    for (const child of children) {
-      lines.push(`- ${stepPrefix(child)}${child.type}: ${child.text}`);
+  const written = new Set<string>();
+  function writeChildren(parentId: string, depth: number) {
+    for (const child of (childrenByParent.get(parentId) ?? []).slice().sort(byPosition)) {
+      if (written.has(child.nodeId)) continue;
+      written.add(child.nodeId);
+      const pad = "  ".repeat(depth);
+      const [first, ...rest] = child.text.split("\n");
+      lines.push(`${pad}- ${label(child)}${first}`);
+      for (const line of rest) lines.push(`${pad}  ${line}`);
+      writeChildren(child.nodeId, depth + 1);
     }
+  }
+
+  const isTop = (n: NodeDoc) => {
+    const parentId = nodeRefId(n.parentId);
+    return !parentId || !byId.has(parentId);
+  };
+  const tops = nodes.filter(isTop).sort(byPosition);
+  for (const top of tops.filter((n) => childrenByParent.has(n.nodeId))) {
+    written.add(top.nodeId);
+    const [first, ...rest] = top.text.split("\n");
+    lines.push(`## ${label(top)}${first}`, ...rest);
+    writeChildren(top.nodeId, 0);
     lines.push("");
   }
 
-  const covered = new Set<string>(parents.map((p) => p.nodeId));
-  for (const list of childrenByParent.values()) for (const c of list) covered.add(c.nodeId);
-  const orphans = nodes.filter((n) => !covered.has(n.nodeId)).sort(byPosition);
+  // Nodes no top reaches (a loop of parents) still get written, as their own sections.
+  for (const n of nodes.filter((n) => !written.has(n.nodeId) && childrenByParent.has(n.nodeId)).sort(byPosition)) {
+    if (written.has(n.nodeId)) continue;
+    written.add(n.nodeId);
+    lines.push(`## ${label(n)}${n.text}`);
+    writeChildren(n.nodeId, 0);
+    lines.push("");
+  }
+
+  const orphans = nodes.filter((n) => !written.has(n.nodeId)).sort(byPosition);
   if (orphans.length > 0) {
     lines.push("## Other nodes");
-    for (const n of orphans) lines.push(`- ${stepPrefix(n)}${n.type}: ${n.text}`);
+    for (const n of orphans) lines.push(`- ${label(n)}${n.text}`);
     lines.push("");
   }
 
