@@ -335,7 +335,10 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   hand, *Make a decision* the yin-yang yo-yo, a retrospective the heart and mirror or the clock heads,
   and *Plan a goal* one of the three clock paintings or the cake with a target, picked at random each time
   (`MAP_KIND_PICTURES` in `utils/pictureTemplates.ts`, `utils/structurePicture.ts`). Offline the
-  node simply comes without it.
+  node simply comes without it. A template grown from a node's panel goes through the very same code
+  as the canvas menu (`growTemplateFrom` in `hooks/useNodeCreation.ts`), so that node becomes a picture
+  card too: *Try again* gets a retrospective's painting and the study cards the eyes
+  (`TEMPLATE_PICTURE_KIND`). A node that already shows a picture of its own keeps it.
 - **Text length** — typed node text is capped at 1000 characters (`utils/nodeText.ts`), with a counter
   in the panel; the inline inputs grow taller with the text, never wider. Text **pasted** past the
   limit isn't cut silently: what fits goes in (cut between words), and an offer
