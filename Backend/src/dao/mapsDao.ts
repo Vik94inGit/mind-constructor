@@ -259,6 +259,7 @@ export const updateMapDao = async (
     backgroundImage?: string;
     backgroundShade?: number;
     slideOrder?: string[];
+    slideHidden?: string[];
     areaCount?: number;
   },
 ) => {

@@ -64,6 +64,8 @@ export const FEATURES = [
   "history",
   "presentation",
   "slide_order",
+  "slide_hidden",
+  "presentation_download",
   "map_area",
   "copy_paste",
   "undo",

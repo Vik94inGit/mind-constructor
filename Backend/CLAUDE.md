@@ -293,6 +293,9 @@ null`, e.g. a frontend's drag-node-out-of-the-backdrop gesture) — once a root 
   `[]` (the default) is the automatic order. The backend only stores it: the frontend applies it
   (`utils/presentation.ts` `applySlideOrder`), skipping ids whose node is gone and leaving unnamed nodes at
   their automatic place.
+- **`Map.slideHidden`** — the slides the owner left out of the presentation: public nodeIds (at most
+  `MAX_SLIDE_ORDER`), set through the same owner-only `PATCH /api/:mapId`; `[]` (the default) shows
+  every slide. The nodes stay on the map; the frontend skips them in the slideshow and its download.
 - **Finishing a discussion** (`abl/finishAbl.ts`, `finishController.ts`; `Map.finishedAt`, `Map.finishAgreedBy`) —
   only the map's owner may finish (`POST /api/:mapId/finish`), and only fairly (`finishRule`): the newest
   node on the map is another member's or an imitated-opponent move (`Node.byOpponent`), or every other

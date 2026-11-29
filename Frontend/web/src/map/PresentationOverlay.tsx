@@ -4,7 +4,11 @@ import { NodeTypeSymbol } from "./NodeTypeSymbol";
 import { nodeRefId } from "../utils/nodeType";
 import { imageSrc } from "../utils/images";
 import { useSlidePictures } from "../hooks/useSlidePictures";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDismiss } from "../hooks/useDismiss";
+import { PresentationAddNode } from "./PresentationAddNode";
+import { downloadHtml, presentationFileName, presentationHtml } from "../utils/presentationExport";
+import { feature } from "../utils/usage";
 import type { NodeDoc, NodeType } from "../types";
 import { PresentationSummary, TypeFilterChips } from "./PresentationSummary";
 import { slideHeadSize, slideSubSize } from "../utils/presentation";
@@ -29,6 +33,16 @@ interface Props {
   savedOrder?: string[];
   /** Saves a new slide order (the whole map's, [] for automatic). Only for the map's owner: without it there is no Order tab. */
   onOrderChange?: (order: string[]) => void;
+  /** Every slide in play order, hidden ones included: what Compose lists. Absent: `slides`. */
+  composeSlides?: SlideGroup[];
+  /** The slides the owner left out (Map.slideHidden). */
+  hiddenSlides?: string[];
+  /** Saves which slides are left out. Owner only: without it Compose has no eyes. */
+  onHiddenChange?: (hidden: string[]) => void;
+  /** Makes a node while presenting (parent null: one of its own). Without it the menu has no "Add a node". */
+  onAddNode?: (parent: NodeDoc | null, text: string, type: NodeType) => Promise<NodeDoc | null>;
+  /** The map's name: the downloaded file's title and name. */
+  title?: string;
 }
 
 const linkCls =
@@ -53,6 +67,11 @@ export function PresentationOverlay({
   onTypeFilterChange,
   savedOrder,
   onOrderChange,
+  composeSlides,
+  hiddenSlides,
+  onHiddenChange,
+  onAddNode,
+  title = "",
 }: Props) {
   const { t } = useI18n();
   // Slides (one node at a time) or Summary (the whole map gathered up, see
@@ -67,9 +86,40 @@ export function PresentationOverlay({
   const setZoomed = (i: number | null) =>
     setZoom(i === null || !slide ? null : { nodeId: slide.node.nodeId, i });
   const hasSummary = summaryNodes.length > 0;
-  // The owner's Order tab: the slides as a list to rearrange.
-  const canOrder = !!onOrderChange && slides.length > 1;
-  if (!slide && !hasSummary) return null;
+  // The owner's Compose list (from the ⋯ menu): every slide, hidden ones
+  // too, to rearrange and hide.
+  const allSlides = composeSlides ?? slides;
+  const canOrder = !!onOrderChange && allSlides.length > 0;
+  // The ⋯ menu, and the "Add a node" sheet it opens.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  // A node just added as a slide of its own: its slide is gone to once the slides have it.
+  const [goToId, setGoToId] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  useDismiss([menuRef, menuButtonRef], () => setMenuOpen(false), { enabled: menuOpen });
+  // Escape closes the menu or the sheet, not the whole presentation: caught
+  // on the way down, before the map's own keys (useMapKeyboard) see it.
+  useEffect(() => {
+    if (!menuOpen && !adding) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setMenuOpen(false);
+      setAdding(false);
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [menuOpen, adding]);
+  useEffect(() => {
+    if (!goToId) return;
+    const i = slides.findIndex((g) => g.node.nodeId === goToId);
+    if (i >= 0) {
+      onIndexChange(i);
+      setGoToId(null);
+    }
+  }, [goToId, slides, onIndexChange]);
+  if (!slide && !hasSummary && allSlides.length === 0) return null;
   const node = slide?.node;
   const children = slide?.children ?? [];
   // The parent the slide's own head hangs from, when that one is in the show.
@@ -97,6 +147,21 @@ export function PresentationOverlay({
       onOpenNode(nodeId);
     }
   };
+  function download() {
+    setMenuOpen(false);
+    feature("presentation_download");
+    const html = presentationHtml(title, slides, NODE_TYPE_COLORS, {
+      types: t.ui.types,
+      prev: t.ui.presentation.prev,
+      next: t.ui.presentation.next,
+      under: t.ui.presentation.under,
+      slideCount: t.ui.presentation.slideCount,
+      note: t.ui.presentation.downloadNote,
+    });
+    downloadHtml(presentationFileName(title), html);
+  }
+  const itemCls =
+    "flex w-full cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-3 py-2 text-left text-[0.85rem] text-ink hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40";
   const tabCls = (on: boolean) =>
     `cursor-pointer rounded-md border-0 px-[0.7rem] py-[0.3rem] text-[0.8rem] font-semibold transition-colors duration-[120ms] ${
       on ? "bg-surface text-ink shadow-sm" : "bg-transparent text-ink-soft hover:text-ink"
@@ -108,7 +173,7 @@ export function PresentationOverlay({
         <span className="min-w-[3.5rem] text-[0.85rem] text-ink-soft">
           {tab === "slides" && slides.length > 0 && t.ui.presentation.slideCount(index + 1, slides.length)}
         </span>
-        {(hasSummary || canOrder) && (
+        {hasSummary && (
           <div className="flex gap-1 rounded-lg bg-surface-2 p-[3px]" role="tablist">
             <button type="button" role="tab" aria-selected={tab === "slides"} className={tabCls(tab === "slides")} onClick={() => setTab("slides")}>
               {t.ui.presentation.slidesTab}
@@ -118,13 +183,61 @@ export function PresentationOverlay({
                 {t.ui.presentation.summaryTab}
               </button>
             )}
-            {canOrder && (
-              <button type="button" role="tab" aria-selected={tab === "order"} className={tabCls(tab === "order")} onClick={() => setTab("order")}>
-                {t.ui.presentation.orderTab}
-              </button>
-            )}
           </div>
         )}
+        <div className="flex items-center gap-2">
+        <div className="relative">
+          <button
+            ref={menuButtonRef}
+            type="button"
+            aria-label={t.ui.presentation.menu}
+            title={t.ui.presentation.menu}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className="flex h-[2.1rem] w-[2.4rem] cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-[1.1rem] leading-none font-bold text-ink transition-colors duration-[120ms] hover:bg-surface-2"
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            ⋯
+          </button>
+          {menuOpen && (
+            <div
+              ref={menuRef}
+              role="menu"
+              className="absolute top-[calc(100%+6px)] right-0 z-[55] flex min-w-[200px] flex-col rounded-lg border border-line bg-surface p-1 shadow-card"
+            >
+              {onAddNode && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={itemCls}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setTab("slides");
+                    setAdding(true);
+                  }}
+                >
+                  <span aria-hidden="true">＋</span> {t.ui.presentation.addNode}
+                </button>
+              )}
+              {canOrder && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={itemCls}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setTab("order");
+                  }}
+                >
+                  <span aria-hidden="true">☰</span> {t.ui.presentation.compose}
+                </button>
+              )}
+              <button type="button" role="menuitem" className={itemCls} disabled={slides.length === 0} onClick={download}>
+                <span aria-hidden="true">⤓</span> {t.ui.presentation.download}
+              </button>
+            </div>
+          )}
+        </div>
         <button
           type="button"
           onClick={onExit}
@@ -132,6 +245,7 @@ export function PresentationOverlay({
         >
           {t.ui.presentation.exit}
         </button>
+        </div>
       </div>
 
       {onTypeFilterChange && (
@@ -154,18 +268,33 @@ export function PresentationOverlay({
             <PresentationSummary nodes={summaryNodes} typeFilter={typeFilter} onPick={pickFromSummary} />
           </div>
         ) : tab === "order" && canOrder && onOrderChange ? (
-          <SlideOrderList
-            slides={slides}
-            current={index}
-            savedOrder={savedOrder}
-            onChange={onOrderChange}
-            onPick={(i) => {
-              onIndexChange(i);
-              setTab("slides");
-            }}
-          />
+          <div className="mx-auto flex w-full max-w-[640px] flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="m-0 text-[1rem] font-bold text-ink">{t.ui.presentation.orderTab}</h2>
+              <button type="button" className={linkCls} onClick={() => setTab("slides")}>
+                {t.ui.common.done}
+              </button>
+            </div>
+            <SlideOrderList
+              slides={allSlides}
+              currentId={node?.nodeId}
+              savedOrder={savedOrder}
+              onChange={onOrderChange}
+              hidden={hiddenSlides}
+              onHiddenChange={onHiddenChange}
+              onPick={(id) => {
+                const i = slides.findIndex((g) => g.node.nodeId === id);
+                if (i >= 0) onIndexChange(i);
+                setTab("slides");
+              }}
+            />
+          </div>
         ) : !node ? (
-          <p className="my-auto text-center text-ink-soft">{t.ui.presentation.noMatch}</p>
+          <p className="my-auto text-center text-ink-soft">
+            {allSlides.length > 0 && slides.length === 0
+              ? t.ui.presentation.hiddenCount(allSlides.length)
+              : t.ui.presentation.noMatch}
+          </p>
         ) : (
         <div className="my-auto flex w-full flex-col items-center gap-4">
           {parent && (
@@ -294,6 +423,19 @@ export function PresentationOverlay({
           {t.ui.presentation.next} →
         </button>
       </div>
+      )}
+
+      {adding && onAddNode && (
+        <PresentationAddNode
+          under={node}
+          onAdd={onAddNode}
+          onCancel={() => setAdding(false)}
+          onAdded={(made, asChild) => {
+            setAdding(false);
+            // A child shows on this slide's cards; a node of its own gets a slide, gone to.
+            if (!asChild) setGoToId(made.nodeId);
+          }}
+        />
       )}
 
       {zoomed !== null && pictures[zoomed] && (

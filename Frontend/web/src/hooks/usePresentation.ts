@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { CanvasModeAction } from "./useCanvasMode";
-import { applySlideOrder, computeSlideGroups, computeSlideOrder } from "../utils/presentation";
+import { applySlideOrder, computeSlideGroups, computeSlideOrder, hideSlides } from "../utils/presentation";
 import { filterByTypes } from "../utils/mapSummary";
 import { collectDescendants } from "../utils/mapGraph";
 import type { NodeDoc, NodeType } from "../types";
@@ -22,6 +22,8 @@ interface Params {
   emptyMessage: string;
   /** The slide order the map's owner chose (Map.slideOrder); empty / absent: the automatic one. */
   slideOrder?: string[];
+  /** The slides the owner left out (Map.slideHidden); empty / absent: none. */
+  slideHidden?: string[];
 }
 
 export function usePresentation({
@@ -36,6 +38,7 @@ export function usePresentation({
   setActionError,
   emptyMessage,
   slideOrder,
+  slideHidden,
 }: Params) {
   // Presentation mode: steps through the map's own nodes as slides (see
   // computeSlideOrder/utils/presentation.ts) in a full-screen overlay
@@ -105,7 +108,16 @@ export function usePresentation({
   // on the same slide (utils/presentation.ts computeSlideGroups). slideIndex
   // counts these. In the order the owner chose, when they chose one
   // (applySlideOrder: a slide it doesn't name keeps its automatic place).
-  const slideGroups = useMemo(() => applySlideOrder(computeSlideGroups(slideNodes), slideOrder), [slideNodes, slideOrder]);
+  // composeSlides keeps the hidden ones too, for the owner's Compose list;
+  // slideGroups is what plays (hideSlides drops them).
+  const composeSlides = useMemo(() => applySlideOrder(computeSlideGroups(slideNodes), slideOrder), [slideNodes, slideOrder]);
+  const slideGroups = useMemo(() => hideSlides(composeSlides, slideHidden), [composeSlides, slideHidden]);
+
+  // A node added while presenting (the overlay's "Add a node"): a
+  // presentation of one zone or selection takes it in, so it shows.
+  function includeInPresentation(nodeId: string) {
+    setPresentationScopeIds((prev) => (prev && !prev.has(nodeId) ? new Set(prev).add(nodeId) : prev));
+  }
 
   // Guards an empty selection (nothing eligible to present) rather than
   // entering a blank slideshow; computes the eligible set eagerly, on the
@@ -171,6 +183,8 @@ export function usePresentation({
     setSlideIndex,
     slideNodes,
     slideGroups,
+    composeSlides,
+    includeInPresentation,
     summaryNodes: scopedNodes,
     typeFilter,
     setTypeFilter,

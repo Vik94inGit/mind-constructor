@@ -222,3 +222,22 @@ export function slideSubSize(text: string): { size: string; align: "center" | "l
   if (len > 120) return { size: "text-[1.05rem]", align: "left" };
   return { size: "text-[1.15rem]", align: "center" };
 }
+
+/**
+ * The slides that play once the owner has hidden some (Map.slideHidden): a
+ * hidden node gets no slide of its own and no card on its parent's slide. Its
+ * children keep their own slides. An empty or missing list hides nothing.
+ */
+export function hideSlides(slides: SlideGroup[], hidden: string[] | undefined): SlideGroup[] {
+  if (!hidden?.length) return slides;
+  const off = new Set(hidden);
+  return slides
+    .filter((s) => !off.has(s.node.nodeId))
+    .map((s) => (s.children.some((c) => off.has(c.nodeId)) ? { ...s, children: s.children.filter((c) => !off.has(c.nodeId)) } : s));
+}
+
+/** `hidden` with `nodeId` hidden or shown again (`hide`). */
+export function toggleHidden(hidden: string[] | undefined, nodeId: string, hide: boolean): string[] {
+  const rest = (hidden ?? []).filter((id) => id !== nodeId);
+  return hide ? [...rest, nodeId] : rest;
+}

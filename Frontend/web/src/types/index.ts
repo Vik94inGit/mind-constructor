@@ -179,6 +179,8 @@ export interface MapDoc {
   backgroundShade?: number;
   /** The order the owner chose for the presentation's slides (Map.slideOrder): nodeIds, first slide first. Empty / absent: the automatic order (utils/presentation.ts applySlideOrder). */
   slideOrder?: string[];
+  /** The slides the owner left out of the presentation (Map.slideHidden): nodeIds. Empty / absent: every slide shows. */
+  slideHidden?: string[];
   /** How many areas the map has (Map.areaCount, 1..5): each a whole canvas, shown one at a time (utils/mapAreas.ts). Absent: 1. */
   areaCount?: number;
   /** When the owner finished the discussion (Map.finishedAt) — null / absent: still open. A finished map takes no new nodes, attacks or shields until reopened. */

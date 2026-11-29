@@ -673,6 +673,8 @@ export function MapPage() {
     slideIndex,
     setSlideIndex,
     slideGroups,
+    composeSlides,
+    includeInPresentation,
     summaryNodes,
     typeFilter,
     setTypeFilter,
@@ -691,6 +693,7 @@ export function MapPage() {
     setActionError,
     emptyMessage: t.ui.presentation.empty,
     slideOrder: map?.slideOrder,
+    slideHidden: map?.slideHidden,
   });
   // Quiz me — the map asks, the viewer marks what they know (hooks/useQuiz.ts).
   const { quizCards, startQuiz, exitQuiz } = useQuiz({
@@ -1857,7 +1860,7 @@ export function MapPage() {
     setActionError,
     errorMessage: t.ui.pictures.edit.resizeFailed,
   });
-  const { confirmPendingCreate, carryText, applyTemplate, createCircle, growStructure, createFromText, drawPicture } = useNodeCreation({
+  const { confirmPendingCreate, carryText, addNodeFrom, applyTemplate, createCircle, growStructure, createFromText, drawPicture } = useNodeCreation({
     mapId,
     positions,
     pendingCreate,
@@ -1907,7 +1910,7 @@ export function MapPage() {
 
   // The map's mode and background, finishing the discussion, deleting the map
   // — see hooks/useMapControls.ts.
-  const { isOwner, toggleMapMode, setMapBackground, setMapBackgroundColor, setMapBackgroundImage, setMapBackgroundShade, setSlideOrder, deleteThisMap, exitDemo, finish } = useMapControls({
+  const { isOwner, toggleMapMode, setMapBackground, setMapBackgroundColor, setMapBackgroundImage, setMapBackgroundShade, setSlideOrder, setSlideHidden, deleteThisMap, exitDemo, finish } = useMapControls({
     map,
     setMap,
     nodes,
@@ -2674,6 +2677,19 @@ export function MapPage() {
               onTypeFilterChange={setTypeFilter}
               savedOrder={map?.slideOrder}
               onOrderChange={isOwner ? setSlideOrder : undefined}
+              composeSlides={composeSlides}
+              hiddenSlides={map?.slideHidden}
+              onHiddenChange={isOwner ? setSlideHidden : undefined}
+              onAddNode={
+                finish.isFinished || timeLapse
+                  ? undefined
+                  : async (parent, text, type) => {
+                      const made = await addNodeFrom(parent, text, type);
+                      if (made) includeInPresentation(made.nodeId);
+                      return made;
+                    }
+              }
+              title={map?.name}
               index={Math.min(slideIndex, Math.max(0, slideGroups.length - 1))}
               onIndexChange={setSlideIndex}
               onExit={exitPresentation}

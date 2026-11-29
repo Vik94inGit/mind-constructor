@@ -197,6 +197,8 @@ const updateMapSchema = z
     backgroundShade: z.number().int().min(-100).max(100).optional(),
     // See Map.slideOrder — [] goes back to the automatic order.
     slideOrder: z.array(z.string().min(1).max(64)).max(MAX_SLIDE_ORDER).optional(),
+    // See Map.slideHidden — [] shows every slide again.
+    slideHidden: z.array(z.string().min(1).max(64)).max(MAX_SLIDE_ORDER).optional(),
     // See Map.areaCount — the owner extends a full map one area at a time.
     areaCount: z.number().int().min(1).max(MAX_MAP_AREAS).optional(),
   })

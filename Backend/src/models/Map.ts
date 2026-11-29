@@ -92,6 +92,10 @@ export const MapSchema = new mongoose.Schema(
     // and an id whose node is gone is simply skipped (frontend
     // utils/presentation.ts applySlideOrder).
     slideOrder: { type: [String], default: [] },
+    // The slides the owner left out of the map's presentation: public
+    // nodeIds. The nodes stay on the map; only the slideshow (and its
+    // download) skips them. Empty (the default) shows every slide.
+    slideHidden: { type: [String], default: [] },
     // How many areas the map has (Node.area): 1 (the default) is just the
     // main canvas; the owner extends a full map up to MAX_MAP_AREAS, each
     // area a whole canvas of its own that the frontend switches between.

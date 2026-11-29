@@ -258,6 +258,38 @@ export function useNodeCreation({
     if (made && overflow) await carryText(made, overflow, { x, y });
   }
 
+  // "Add a node" while presenting (PresentationOverlay): a written node,
+  // hanging from `parent` (placed under it, clear of what it draws) or, with
+  // no parent, a node of its own in the middle of the view the map was left
+  // on. The canvas stays as it is under the presentation; the node pops in
+  // with its burst once the user is back on the map. Resolves to the saved
+  // node, or null when it couldn't be made (the error is shown).
+  async function addNodeFrom(parent: NodeDoc | null, text: string, type: NodeType): Promise<NodeDoc | null> {
+    if (!mapId || !text.trim()) return null;
+    setActionError(null);
+    let desired: Pt;
+    if (parent) {
+      const at = positions.get(parent.nodeId) ?? { x: parent.x ?? CANVAS_W / 2, y: parent.y ?? CANVAS_H / 2 };
+      const box = drawnBoxOf?.(parent.nodeId) ?? null;
+      desired = { x: at.x, y: box ? box.y + box.h / 2 + NODE_FOOTPRINT.h / 2 + MIN_NODE_GAP * 4 : at.y + NODE_FOOTPRINT.h };
+    } else {
+      const v = viewportBounds();
+      desired = { x: (v.minX + v.maxX) / 2, y: (v.minY + v.maxY) / 2 };
+    }
+    const parentId = parent?.nodeId ?? null;
+    const pos = placeNode(desired, [{ nodeId: NEW_NODE_ID, parentId }]);
+    try {
+      const node = await nodesApi.createNode(mapId, { text: text.trim(), type, x: pos.x, y: pos.y, parentId });
+      track({ name: "node_created", props: { type } });
+      upsertNode(node);
+      setCelebrateIds((prev) => new Set(prev).add(node.nodeId));
+      return node;
+    } catch (err) {
+      setActionError(err instanceof ApiRequestError ? err.message : t.ui.errors.createNode);
+      return null;
+    }
+  }
+
   // Text that ran past a node's limit (MAX_NODE_TEXT), carried on into new
   // nodes: as many as it takes, every one hanging from `from` and of its
   // type, and numbered in reading order (Node.order: `from` is 1 unless it
@@ -541,5 +573,5 @@ export function useNodeCreation({
     showNotice(t.ui.textNodes.created(total, packedIds.length));
   }
 
-  return { confirmPendingCreate, carryText, applyTemplate, createCircle, growStructure, createFromText, drawPicture };
+  return { confirmPendingCreate, carryText, addNodeFrom, applyTemplate, createCircle, growStructure, createFromText, drawPicture };
 }
