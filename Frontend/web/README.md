@@ -233,6 +233,12 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   in the text; as soon as the text differs from what's saved the same button reads **Save change**,
   and pressing it saves the edit and closes the panel, like Enter on a computer. It's the way to
   confirm an edit on a phone, where Enter adds a new line (`src/map/nodePanel/InfoTab.tsx`).
+- **Tools arrow beside the text** — a small ▾ arrow at the right of the node panel's text box
+  lists that node's tools in one place: *Modify* (opens that tab), *Change parent*, *Swap with
+  parent*, *Pack*, the magnet, *Split into nodes*, *Extract text*, *Turn into a question*, *Move to a
+  map* and *Lock*, whichever the node has. Each item saves the text first, then does the same as its
+  button further down, so the tools are one tap away without scrolling past the pictures
+  (`src/map/nodePanel/QuickTools.tsx`).
 - **Pictures on nodes** — the node panel's Info tab shows the text and its buttons (*Edit* / *Save
   change*) first and the pictures after them: screenshots pasted with Ctrl+V, images dropped on the
   text or the pictures box or picked with its 🖼️ button land there (a node shown as a picture card

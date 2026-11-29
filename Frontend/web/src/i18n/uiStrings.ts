@@ -268,6 +268,9 @@ export interface UiStrings {
     extractTextTitle: string;
     /** The Copy menu on a node's panel: what to copy as text. */
     copyWhat: string;
+    /** The arrow beside the node panel's text box: its list of this node's tools. */
+    quickTools: string;
+    quickToolsTitle: string;
     copyNode: string;
     copyZone: string;
     copyAbove: string;
@@ -1254,6 +1257,8 @@ const en: UiStrings = {
     extractTextTitle:
       "Export this node's own cluster's text — plus any cluster rooted at one of its children, recursively. The whole map's own text export moved to the + toolbar menu.",
     copyWhat: "What to copy",
+    quickTools: "Tools",
+    quickToolsTitle: "Tools for this thought",
     copyNode: "This node",
     copyZone: "Whole zone",
     copyAbove: "Tree above",
