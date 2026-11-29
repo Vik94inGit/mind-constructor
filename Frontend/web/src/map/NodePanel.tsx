@@ -833,6 +833,7 @@ export function NodePanel({
       {tab === "history" && (
         <HistoryTab
           history={history}
+          showAttacks={discussionMode}
           connections={
             <ConnectionsList
               node={node}

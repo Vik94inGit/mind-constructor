@@ -94,6 +94,8 @@ npm run build        # tsc -b && vite build
   (each holds the shape and the English) and `locales/<cs|uk|ru>.ts` (that language's copy of all
   five, loaded only when picked: `loadTranslation`); add a new string in all four. Stored values
   (node types etc.) stay English.
+  A word on screen that names a concept comes from [docs/glossary.md](docs/glossary.md) (one word
+  per concept, one concept per word); a new concept adds its row there in all four languages.
 - **More tools** (`utils/moreTools.ts`, `hooks/useMoreTools.ts`): a new account sees only the basics
   of untangling a thought, and discussion, pictures, looks, presentation, Quiz me, folders and power
   editing wait behind one switch. When adding a tool that a first-time user doesn't need, gate it on

@@ -62,14 +62,14 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   `src/map/CheckInPrompt.tsx` and `src/dashboard/CheckInModal.tsx`.
 - **Dashboard** (`/`) — on a phone or tablet it opens on the **main menu**, drawn like a thought on the map: a node
   (*What's on your mind?*, which opens Think it through) with a ring of ghosts round it, one per
-  thing to do: **Last stop** (the map you were last on), **Quick note**, **Unsorted notes** (only
-  while the Inbox has some), **New map**, **New folder** and **Text → map**. A ghost that opens a box
-  (quick note, unsorted notes, the centre's question) shows it under the ring; tapping it again
+  thing to do: **Last stop** (the map you were last on), **Quick note**, **Inbox** (only
+  while the Inbox has some notes), **New map**, **New folder** and **Text → map**. A ghost that opens a box
+  (quick note, Inbox, the centre's question) shows it under the ring; tapping it again
   closes it (`src/dashboard/MenuNode.tsx`, `src/dashboard/menuRing.ts`). A computer (wide screen and a mouse, `hooks/useDesktopLayout.ts`) keeps the earlier
-  layout: the buttons top right, and last stop, quick note, unsorted notes and the question stacked on the left. After it: the filters,
+  layout: the buttons top right, and last stop, quick note, Inbox and the question stacked on the left. After it: the filters,
   search, folders and maps you own or were invited to; create/rename/delete, invite members, see
   who's on a map and who owns it, copy a whole map's nodes to paste into another one. A quick note
-  goes to the **Inbox** map; the *Unsorted notes* ghost counts the Inbox's unsorted notes, and
+  goes to the **Inbox** map; the *Inbox* ghost counts the notes in it, and
   **Sort** lists them, each with **Move to a map**: pick a map and the note (with anything hanging
   from it and the links inside that branch) is made there on a free spot and taken off the Inbox.
   The same **Move to a map** sits in a note's Info tab when the Inbox map is open
@@ -451,11 +451,11 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   with no zone of its own. The line runs round every member, clear of the cards, so a child never sits
   half outside on a corner. Drawn only, a tap still lands on the zone (`utils/answerSubzone.ts`). The minimap draws them too, dashed over its zones.
 - **Node panel's top row and its connections** — the big ← → arrows and the panel's tabs (Info, Modify,
-  History, …) share one row at the top of the panel, the tabs scrolling sideways when they don't all fit.
-  The History tab starts with the node's *Connections*: the parent it hangs from and the children hanging
+  Connections, …) share one row at the top of the panel, the tabs scrolling sideways when they don't all fit.
+  The Connections tab lists the parent it hangs from and the children hanging
   from it (the branch a zone is made of, set when a node is added to a zone) and its links. Each can be
-  changed there: tap one to open it, *Change* the parent, or ✕ to take the node off its parent, take a
-  child off, or remove a link (`map/nodePanel/ConnectionsList.tsx`). The text box fits its text.
+  changed there: tap one to open it, *Move under…* another parent, or ✕ to take the node off its parent, take a
+  child off, or remove a link (`map/nodePanel/ConnectionsList.tsx`). In a Discussion map the attacks the node took follow, and a Personal map says nothing about attacks. The text box fits its text.
 - **Copy a node's text, its zone or the tree above it** — the Info tab's *Copy* copies a node alone in
   its branch straight away; a node in a zone or under a parent opens a short list first: *This node*,
   *Whole zone* (the zone it heads, else the one it sits in, castles inside included, as the same outline
@@ -647,7 +647,7 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   Personal/Discussion switch on a Personal map (a Discussion map keeps its own controls, and its owner
   can still take it back to Personal); no group or picture in the "+" menu; no picture, Text → nodes,
   Text → map or Quiz me on the right-click menu; no split, change or swap parent, lock (unless locked)
-  or extract in a node's Info tab, and no History tab on a Personal map; no New folder or Text → map on
+  or extract in a node's Info tab, and no Connections tab on a Personal map; no New folder or Text → map on
   the dashboard; and *New map* and *Think it through* ask for no colours or mode (always Personal).
   Nothing is removed. A new account starts with it off (`preferences.moreTools = false`, saved by the
   backend when the account is made), an older account has nothing saved and keeps every tool, and a
@@ -656,6 +656,13 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
 - **Simplified view** — the toolbar's `Aa` menu has a switch that shrinks icons and drops halo/horns,
   wings and circle-parent rings to cut visual noise. It defaults to on for a phone-sized screen and
   is remembered per browser.
+
+- **One word per concept** — every word on screen that names a concept comes from
+  [docs/glossary.md](../../docs/glossary.md), so no two things share a name: the node panel's
+  *Connections* tab (was *History*, which is the Discussion map's own log, now titled *Discussion
+  history*), *Move under…* for a new parent (was *Change*), *Show all text* / *Show less* for a long
+  text (was *Expand* / *Collapse*, which in Czech, Ukrainian and Russian read like *Pack*), *Inbox* for
+  the place quick notes land (was also *Unsorted notes*) and *Map* (was sometimes *board*).
 
 ## Known API limitations reflected in the UI
 

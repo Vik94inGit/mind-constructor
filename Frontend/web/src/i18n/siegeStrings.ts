@@ -104,7 +104,7 @@ const en: SiegeStrings = {
   },
   history: {
     open: "History — every change in this discussion",
-    title: "History",
+    title: "Discussion history",
     intro: "Every edit and deletion in this discussion is kept here for everyone. Nothing can be removed from it.",
     empty: "No changes yet.",
     loading: "Loading…",

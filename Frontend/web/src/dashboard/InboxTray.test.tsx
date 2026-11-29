@@ -32,7 +32,7 @@ function renderTray(map: MapDoc, onMoved = vi.fn()) {
 describe("InboxTray", () => {
   it("counts the unsorted notes", () => {
     renderTray(inboxMap);
-    expect(screen.getByText("3 unsorted notes")).toBeTruthy();
+    expect(screen.getByText("3 notes")).toBeTruthy();
   });
 
   it("is hidden with nothing to sort", () => {
