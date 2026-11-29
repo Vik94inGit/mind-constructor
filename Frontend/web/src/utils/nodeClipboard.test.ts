@@ -71,6 +71,13 @@ describe("buildNodeClipboard", () => {
     const clip = buildNodeClipboard("m1", nodes, ["root"], { root: "the real text" }, []);
     expect(clip!.nodes[0].text).toBe("the real text");
   });
+
+  it("keeps a template ghost's prompt, so it still asks its question once pasted", () => {
+    const ghosts = [makeNode({ nodeId: "g", text: "", prompt: "What worries you most?" }), makeNode({ nodeId: "plain" })];
+    const clip = buildNodeClipboard("m1", ghosts, null, {}, []);
+    expect(clip!.nodes.find((n) => n.id === "g")!.prompt).toBe("What worries you most?");
+    expect(clip!.nodes.find((n) => n.id === "plain")).not.toHaveProperty("prompt");
+  });
 });
 
 describe("pictures, emoji and look", () => {

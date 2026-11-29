@@ -5,7 +5,7 @@ import type { CardShape, EdgeDoc, EdgeSentiment, NodeDoc, NodeShape, NodeType, S
 // The app's own copy/paste of nodes — what "Copy" in the selection menu, the
 // "+" menu's "Copy whole map", the dashboard's "Copy map" and Ctrl/Cmd+C all
 // write, and what "Paste", "Paste here" and Ctrl/Cmd+V read. A snapshot, not
-// a live link: text, pictures, emoji, look and layout of each node, which of the copied nodes
+// a live link: text, a ghost's prompt, pictures, emoji, look and layout of each node, which of the copied nodes
 // is whose branch child (`parentId`), and the connections among them (`edges`).
 // Health, attacks, protection and packing don't carry over, and neither does
 // anything pointing at a node that wasn't copied.
@@ -18,6 +18,8 @@ export interface ClipboardNode {
   id: string;
   text: string;
   title?: string;
+  /** A ghost's question (NodeDoc.prompt), so a template node pasted elsewhere still asks it. */
+  prompt?: string;
   type: NodeType;
   x: number;
   y: number;
@@ -129,6 +131,7 @@ export function buildNodeClipboard(
       id: n.nodeId,
       text: textById[n.nodeId] ?? n.text,
       title: n.title || undefined,
+      ...(n.prompt ? { prompt: n.prompt } : {}),
       type: n.type,
       x: pos.x,
       y: pos.y,

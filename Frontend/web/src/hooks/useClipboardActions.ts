@@ -404,6 +404,7 @@ export function useClipboardActions({
             return nodesApi.createNode(mapId, {
               text: n.text,
               title: n.title,
+              prompt: n.prompt,
               type: n.type,
               x: spot.x,
               y: spot.y,
