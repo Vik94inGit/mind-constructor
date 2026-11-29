@@ -158,7 +158,8 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   under Copy for the picked nodes (other members' nodes are copied but stay), and Ctrl/Cmd+X cuts
   the picked nodes or the open node's branch. The notice's Undo, Ctrl+Z or the Deleted list bring
   them back. Paste puts them down anywhere, on this map or another; a plain Ctrl/Cmd+V on the same map
-  right after a cut puts them back where they were, under their old parent
+  right after a cut puts them back where they were, under their old parent. A template's unanswered
+  ghosts keep their question (`Node.prompt`) wherever they are pasted
   (`hooks/useClipboardActions.ts` `cutNodes`, [sketch](../../docs/gestures/cut-nodes.md)).
 - **Template levels** — a template asks its questions in rounds (`Node.level`, `utils/templates.ts`). Only
   the first round shows when a template grows ("Added 5 questions. 2 more levels open once these are
