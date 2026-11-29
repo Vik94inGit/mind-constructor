@@ -135,11 +135,17 @@ export interface UiStrings {
   };
   contextMenu: {
     createBranch: string;
+    /** Opens the node's panel on Info (docs/gestures/node-menu-crud.md). */
+    open: string;
     edit: string;
     changeType: string;
     back: string;
     choose: string;
     delete: string;
+    /** Select mode with this node alone picked. */
+    select: string;
+    /** "More ›": the node menu's less common rows. */
+    more: string;
     attack: string;
     /** "Remove links ›": the node's links, each with its own remove row. */
     unlink: string;
@@ -1128,11 +1134,14 @@ const en: UiStrings = {
   },
   contextMenu: {
     createBranch: "Create branch",
+    open: "Open",
     edit: "Edit",
     changeType: "Change type",
     back: "Back",
-    choose: "Choose…",
+    choose: "Select with branch",
     delete: "Delete",
+    select: "Select",
+    more: "More",
     attack: "Attack",
     unlink: "Remove links",
     unlinkFromParent: (n) => `Unhook from “${n}”`,

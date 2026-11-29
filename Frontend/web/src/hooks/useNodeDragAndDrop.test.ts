@@ -703,6 +703,24 @@ describe("useNodeDragAndDrop", () => {
       expect(setMultiSelectIds).not.toHaveBeenCalled();
     });
 
+    it("hands a hold on someone else's node to onHold too (its menu: Open, Select)", async () => {
+      const node = makeNode({ nodeId: "a" });
+      const onHold = vi.fn(() => true);
+      const listeners = captureWindowListeners();
+      const { result, isOwnNode } = setup({ moveMode: false, onHold });
+      isOwnNode.mockReturnValue(false);
+
+      act(() =>
+        result.current.onNodePointerDown(node, fakePointerDownEvent({ clientX: 5, clientY: 6, pointerType: "touch" })),
+      );
+      act(() => vi.advanceTimersByTime(500));
+      await act(async () => {
+        listeners.pointerup({ clientX: 5, clientY: 6 });
+      });
+
+      expect(onHold).toHaveBeenCalledWith(node, 5, 6);
+    });
+
     it("drags a node in move mode once the finger really travels", async () => {
       const node = makeNode({ nodeId: "a", x: 300, y: 300 });
       const listeners = captureWindowListeners();

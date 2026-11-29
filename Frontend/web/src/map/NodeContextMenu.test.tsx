@@ -18,7 +18,9 @@ function setup(props: Partial<Parameters<typeof NodeContextMenu>[0]> = {}) {
         canAttack={false}
         nodeType="Problem"
         onCreate={noop}
+        onOpen={noop}
         onEdit={noop}
+        onSelect={noop}
         onChangeType={noop}
         onDelete={noop}
         onChoose={noop}
@@ -43,6 +45,7 @@ describe("NodeContextMenu", () => {
       ],
       onRemoveAllLinks: removeAll,
     });
+    fireEvent.click(screen.getByText(`${en.ui.contextMenu.more} ›`));
     fireEvent.click(screen.getByText(`${en.ui.contextMenu.unlink} ›`));
     fireEvent.click(screen.getByText(new RegExp(en.ui.contextMenu.unlinkEdge("Other"))));
     expect(removeEdge).toHaveBeenCalled();
@@ -52,12 +55,14 @@ describe("NodeContextMenu", () => {
 
   it("has no Remove links entry for a node with no links", () => {
     setup();
+    fireEvent.click(screen.getByText(`${en.ui.contextMenu.more} ›`));
     expect(screen.queryByText(`${en.ui.contextMenu.unlink} ›`)).toBeNull();
   });
 
   it("picks a parent's zone layout", () => {
     const onPick = vi.fn();
     setup({ zoneLayout: { value: null, onPick } });
+    fireEvent.click(screen.getByText(`${en.ui.contextMenu.more} ›`));
     fireEvent.click(screen.getByText(`${en.ui.contextMenu.zones} ›`));
     fireEvent.click(screen.getByText(en.ui.display.zoneLayoutNested));
     expect(onPick).toHaveBeenCalledWith("nested");
@@ -66,6 +71,7 @@ describe("NodeContextMenu", () => {
   it("sets the viewer's own feeling from the Feeling submenu, even on someone else's node", () => {
     const onPick = vi.fn();
     const { onClose } = setup({ isOwner: false, feeling: { value: undefined, onPick } });
+    fireEvent.click(screen.getByText(`${en.ui.contextMenu.more} ›`));
     fireEvent.click(screen.getByText(`${en.ui.feelings.label} ›`));
     fireEvent.click(screen.getByText(en.ui.feelings.names.hopeful));
     expect(onPick).toHaveBeenCalledWith("hopeful");
@@ -77,6 +83,7 @@ describe("NodeContextMenu", () => {
     const pasteText = vi.fn();
     const extract = vi.fn();
     const { onClose } = setup({ isOwner: false, pasteCount: 2, onPasteNodes: pasteNodes, onPasteText: pasteText, onExtractText: extract });
+    fireEvent.click(screen.getByText(`${en.ui.contextMenu.more} ›`));
     fireEvent.click(screen.getByText(en.ui.clipboard.pasteHere(2)));
     fireEvent.click(screen.getByText(en.ui.clipboard.pasteText));
     fireEvent.click(screen.getByText(en.ui.node.extractText));
@@ -100,8 +107,44 @@ describe("NodeContextMenu", () => {
 
   it("leaves Paste nodes out when nothing was copied, and Extract text out for a node in no zone", () => {
     setup({ pasteCount: 0, onPasteNodes: noop, onPasteText: noop });
+    fireEvent.click(screen.getByText(`${en.ui.contextMenu.more} ›`));
     expect(screen.queryByText(en.ui.clipboard.pasteHere(0))).toBeNull();
     expect(screen.queryByText(en.ui.node.extractText)).toBeNull();
     expect(screen.getByText(en.ui.clipboard.pasteText)).toBeTruthy();
+  });
+
+  it("keeps the node's own actions on the first level, in order, and the rest under More", () => {
+    setup({ onCut: noop, onPasteText: noop });
+    const rows = screen.getAllByRole("button").map((b) => b.textContent);
+    expect(rows).toEqual([
+      en.ui.contextMenu.createBranch,
+      en.ui.contextMenu.open,
+      en.ui.contextMenu.edit,
+      `${en.ui.contextMenu.changeType} ›`,
+      en.ui.contextMenu.select,
+      en.ui.clipboard.cut,
+      en.ui.contextMenu.delete,
+      `${en.ui.contextMenu.more} ›`,
+    ]);
+    expect(screen.queryByText(en.ui.clipboard.pasteText)).toBeNull();
+    fireEvent.click(screen.getByText(`${en.ui.contextMenu.more} ›`));
+    expect(screen.getByText(en.ui.contextMenu.choose)).toBeTruthy();
+    expect(screen.getByText(en.ui.clipboard.pasteText)).toBeTruthy();
+    fireEvent.click(screen.getByText(`‹ ${en.ui.contextMenu.back}`));
+    expect(screen.getByText(en.ui.contextMenu.open)).toBeTruthy();
+  });
+
+  it("offers Open and Select on someone else's node, with no owner rows and no empty More", () => {
+    const onOpen = vi.fn();
+    const onSelect = vi.fn();
+    setup({ isOwner: false, onOpen, onSelect });
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      en.ui.contextMenu.open,
+      en.ui.contextMenu.select,
+    ]);
+    fireEvent.click(screen.getByText(en.ui.contextMenu.open));
+    fireEvent.click(screen.getByText(en.ui.contextMenu.select));
+    expect(onOpen).toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalled();
   });
 });

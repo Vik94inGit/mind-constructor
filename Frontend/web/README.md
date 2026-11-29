@@ -148,7 +148,14 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   (a submenu of the node types), *Analyze a problem* / *Make a decision* / *Plan a goal* / *Look back
   (retrospective)* / *Develop an idea* (grows that map kind's starter structure right there, see `utils/templates.ts`),
   *Draw a picture…* (below), *Text → nodes here* and *Text → map*. See `src/map/CanvasContextMenu.tsx`.
-  A node's own menu (right-click, or hold on touch) has the same three: *Paste N nodes here* (beside
+- **A node's own menu** (right-click it, or on touch hold a finger still on it for half a second
+  and lift; `map/NodeContextMenu.tsx`, [sketch](../../docs/gestures/node-menu-crud.md)) is about that
+  node only, the canvas menu above is about the map. Its first level is short: *Create branch*,
+  *Open* (its panel on Info), *Edit*, *Change type ›*, *Select* (Select mode with this node alone
+  picked, tap more to add them), *Cut*, *Delete*, then *More ›*, and *Attack* in a discussion.
+  Someone else's node shows only *Open*, *Select* and what *More* holds for them. *More ›* has the
+  rest: *Select with branch*, split, remove links, lock, puzzle pieces, *How I feel ›*, *Zones ›*,
+  and the same three paste rows as the canvas menu: *Paste N nodes here* (beside
   it), *Paste text here* (hanging from it) and *Extract text…* (its zone). **Paste text** reads the last
   text copied anywhere (iPhone asks with its own small Paste bubble): one short paragraph becomes a
   note straight away, a longer or several-paragraph text opens *Text → nodes* with it filled in, to keep
@@ -282,7 +289,7 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
 - **A tap opens the node** — tapping or clicking any node opens its panel on the Info tab straight
   away: an attack, a node under attack, a card in the cards view and a node with pictures alike (the
   pictures show in the Info tab, and an attack on your own node keeps its Attack tab ready to strike
-  back). Only the node's right-click or hold menu picks it without opening it; the menu's *Edit*
+  back). Only the node's right-click or hold menu picks it without opening it; the menu's *Open*
   opens it (`pages/MapPage.tsx` `handleNodeClick`, [sketch](../../docs/gestures/tap-opens-node.md)).
 - **Several panels at once** — tapping another node opens its panel beside the ones already open
   instead of replacing them: up to 2 on a phone, 6 on a tablet and 8 on a computer, the oldest
@@ -445,7 +452,7 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   node only drags in Move mode (the ✥ button), with a mouse or a finger, so looking around the map
   never moves anything: out of Move mode a swipe that starts on a node pans the map. In Move mode a
   finger drags a node once it really travels (a tap or a small graze still opens it), and on any node
-  holding still then lifting adds it to a group selection or opens a card's menu, so holding a moment
+  holding still then lifting opens the node's menu (its *Select* adds it to a group), so holding a moment
   before dragging still drags. Dragging one
   member of a group (a whole zone picked out, or any selection) moves it like a creature: the touched
   node follows the finger and the rest walk its path behind it, one after another, each hopping on
