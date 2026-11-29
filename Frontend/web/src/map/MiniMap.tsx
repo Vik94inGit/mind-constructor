@@ -282,30 +282,22 @@ export const MiniMap = memo(function MiniMap({
           />
         ))}
         {/* Subzones — a problem with its solutions (a solution with its
-            problems), the same rounded outline the canvas draws. Told apart
-            from the zones at this size: a zone is a filled shape with a thin
-            solid edge, a subzone no fill and a bold dashed ring, laid over a
-            band of the minimap's background so it stands out even on a zone
-            of its own color. */}
-        {subzones.map((z) => {
-          if (z.outline.length < 3) return null;
-          const points = z.outline.map((p) => `${p.x * scaleX},${p.y * scaleY}`).join(" ");
-          const color = ZONE_COLORS[z.kind === "solutions" ? "positive" : "negative"];
-          return (
-            <g key={`subzone-${z.rootId}`} data-testid="minimap-subzone">
-              <polygon points={points} fill="none" stroke="var(--surface-2)" strokeWidth={3} strokeLinejoin="round" />
-              <polygon
-                data-testid="minimap-subzone-ring"
-                points={points}
-                fill="none"
-                stroke={color}
-                strokeWidth={1.5}
-                strokeDasharray="3 2"
-                strokeLinejoin="round"
-              />
-            </g>
-          );
-        })}
+            problems), the same rounded outline the canvas draws. The zones
+            lead here: a zone is a filled shape with an edge, a subzone only
+            a soft tone of its side's color, no line at all, so many of them
+            stay quiet at this size. */}
+        {subzones.map((z) =>
+          z.outline.length < 3 ? null : (
+            <polygon
+              key={`subzone-${z.rootId}`}
+              data-testid="minimap-subzone"
+              points={z.outline.map((p) => `${p.x * scaleX},${p.y * scaleY}`).join(" ")}
+              fill={ZONE_COLORS[z.kind === "solutions" ? "positive" : "negative"]}
+              fillOpacity={0.12}
+              stroke="none"
+            />
+          ),
+        )}
         {/* Manual zones — a single node's own owner-chosen zone ring (see
             MapPage's own manual-zone circle rendering and NodePanel's Info
             tab), scaled-down as a small circle instead of the fixed 55px

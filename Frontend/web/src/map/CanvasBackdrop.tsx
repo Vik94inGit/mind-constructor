@@ -271,10 +271,12 @@ export function CanvasBackdrop({
       {/*
         Subzones: a Problem with the Solutions and Options that answer it (a
         Solution with the Problems it runs into) get an area of their own,
-        dashed and in the answering side's color, a rounded line clear round
+        in the answering side's color, a rounded line clear round
         every member, so the answers stand out among everything else hanging
-        from the parent. A problem with its one solution gets one too. Drawn
-        only, never clicked: a tap still lands on the zone below.
+        from the parent. A problem with its one solution gets one too. The
+        zones lead: a subzone is only a soft tone of its side's color with a
+        faint solid edge, no dashes, so many of them side by side stay calm.
+        Drawn only, never clicked: a tap still lands on the zone below.
       */}
       {subzones
         .filter((z) => !(cardBoard?.size && z.memberIds.every((id) => onBoard(id))))
@@ -293,11 +295,10 @@ export function CanvasBackdrop({
               d={d}
               data-reveal-zone={z.rootId}
               fill={color}
-              fillOpacity={dimmed ? 0.05 : 0.16}
+              fillOpacity={dimmed ? 0.03 : 0.08}
               stroke={color}
-              strokeOpacity={dimmed ? 0.35 : 0.8}
-              strokeWidth={1.5}
-              strokeDasharray="6 5"
+              strokeOpacity={dimmed ? 0.1 : 0.25}
+              strokeWidth={1}
               strokeLinejoin="round"
             />
           );
