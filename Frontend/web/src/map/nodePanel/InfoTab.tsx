@@ -21,6 +21,8 @@ import { feature } from "../../utils/usage";
 import { MathText } from "../MathText";
 import { hasMath } from "../../utils/mathText";
 import { CopyMenu } from "./CopyMenu";
+import { QuickTools } from "./QuickTools";
+import type { QuickTool } from "./QuickTools";
 import type { CopyScope } from "../../utils/copyScopes";
 
 export type CardLookPatch = Pick<Partial<NodeDoc>, "cardW" | "cardH" | "cardFont" | "cardShape">;
@@ -92,12 +94,14 @@ interface Props {
   onSplitText?: (text: string) => void;
   /** Puts text pasted past MAX_NODE_TEXT into new nodes carrying on from this one; absent where it can't be offered. */
   onCarryText?: (rest: string) => Promise<boolean>;
+  /** Opens the panel's Modify tab — offered in the arrow's list beside the text. */
+  onOpenModify?: () => void;
 }
 
 // NodePanel's Info tab: the node's title and full text (editable in place for
 // its owner), the puzzle card's fill, lock, copy/delete, and — on a node with
 // no branch yet — growing a template from it.
-export function InfoTab({ node, isCreator, busy, cardFill, feeling, cardLook, textLocked, levelLock, levelProgress, onToggleLock, onMagnet, onArrange, onChangeParent, onSwapWithParent, onPromptToQuestion, onMoveToMap, onAutoPack, autoPacked = false, textareaRef, readonlyTextRef, textDraft, setTextDraft, expanded, setExpanded, textHeight, copied, templateKind, onTextSave, onCopyText, copyScopes, onExtractText, onDelete, onTemplate, onClose, imagesSection, pictureMap, pictureList, onDropImages, onStepNode, onSplitText, onCarryText }: Props) {
+export function InfoTab({ node, isCreator, busy, cardFill, feeling, cardLook, textLocked, levelLock, levelProgress, onToggleLock, onMagnet, onArrange, onChangeParent, onSwapWithParent, onPromptToQuestion, onMoveToMap, onAutoPack, autoPacked = false, textareaRef, readonlyTextRef, textDraft, setTextDraft, expanded, setExpanded, textHeight, copied, templateKind, onTextSave, onCopyText, copyScopes, onExtractText, onDelete, onTemplate, onClose, imagesSection, pictureMap, pictureList, onDropImages, onStepNode, onSplitText, onCarryText, onOpenModify }: Props) {
   const { t } = useI18n();
   const [dragOver, setDragOver] = useState(false);
   // Pasted text that didn't fit (utils/nodeText.ts), offered for a new node.
@@ -123,6 +127,49 @@ export function InfoTab({ node, isCreator, busy, cardFill, feeling, cardLook, te
   // The text box is open to its owner, unless they locked it or its round of a template hasn't come yet.
   const writable = isCreator && !textLocked && !levelLock;
   const showRendered = writable && !editing && hasMath(textDraft);
+  // The arrow beside the text box lists the same tools as the buttons below,
+  // each saving the text first (like Split), so a thought just typed is kept.
+  const saveThen = (action: () => void) => () => void onTextSave().then((ok) => ok && action());
+  const quickTools: QuickTool[] = ([
+    onOpenModify && { id: "modify", icon: "⚙", label: t.map.panelTabs.modify, run: saveThen(onOpenModify) },
+    onChangeParent && { id: "change-parent", icon: "↪", label: t.ui.canvas.changeParent, title: t.ui.canvas.changeParentHint, run: saveThen(onChangeParent) },
+    onSwapWithParent && {
+      id: "swap-parent",
+      icon: "⇅",
+      label: t.ui.canvas.swapWithParent,
+      title: t.ui.canvas.swapWithParentHint,
+      run: saveThen(() => {
+        feature("swap_parent");
+        onSwapWithParent();
+      }),
+    },
+    onAutoPack && {
+      id: "auto-pack",
+      icon: autoPacked ? "⊕" : "⊖",
+      label: autoPacked ? t.ui.autoPack.unpack : t.ui.autoPack.pack,
+      title: t.ui.autoPack.hint,
+      run: saveThen(onAutoPack),
+    },
+    onMagnet && { id: "magnet", icon: "🧲", label: t.ui.display.magnet, title: t.ui.display.magnetHint, run: saveThen(() => void onMagnet().catch(() => {})) },
+    onSplitText && {
+      id: "split",
+      icon: "✂",
+      // The label carries its own ✂ already.
+      label: t.ui.textNodes.splitEntry.replace(/^✂\s*/, ""),
+      title: t.ui.textNodes.splitEntryTitle,
+      run: saveThen(() => onSplitText((writable && textDraft.trim()) || node.text)),
+    },
+    onExtractText && { id: "extract", icon: "📄", label: t.ui.node.extractText, title: t.ui.node.extractTextTitle, run: saveThen(onExtractText) },
+    onPromptToQuestion && { id: "to-question", icon: "❓", label: t.ui.canvas.promptToQuestion, title: t.ui.canvas.promptToQuestionHint, run: saveThen(onPromptToQuestion) },
+    onMoveToMap && { id: "move-to-map", icon: "➜", label: t.ui.inbox.moveToMap, run: saveThen(onMoveToMap) },
+    isCreator && onToggleLock && {
+      id: "lock",
+      icon: textLocked ? "🔓" : "🔒",
+      label: textLocked ? t.ui.display.unlockBlock : t.ui.display.lockBlock,
+      // Unlocking can't wait on a save: a locked text has nothing to save.
+      run: textLocked ? onToggleLock : saveThen(onToggleLock),
+    },
+  ] as (QuickTool | false | undefined)[]).filter((x): x is QuickTool => !!x);
   return (
     <div className="mt-2">
       {pictureMap}
@@ -135,10 +182,11 @@ export function InfoTab({ node, isCreator, busy, cardFill, feeling, cardLook, te
           {levelLock}
         </div>
       )}
-      {/* The text box; a picture dropped on it joins the node's pictures,
-          which are shown under the buttons below. */}
+      {/* The text box, with the tools arrow beside it; a picture dropped on
+          it joins the node's pictures, which are shown under the buttons below. */}
+      <div className="flex items-start gap-[0.4rem]">
       <div
-        className={`overflow-hidden rounded-lg border focus-within:outline focus-within:-outline-offset-1 focus-within:outline-2 focus-within:outline-accent ${
+        className={`min-w-0 flex-1 overflow-hidden rounded-lg border focus-within:outline focus-within:-outline-offset-1 focus-within:outline-2 focus-within:outline-accent ${
           dragOver ? "border-accent bg-accent-soft" : `border-line ${writable ? "bg-surface" : "bg-surface-2"}`
         }`}
         onDragOver={(e) => {
@@ -247,6 +295,8 @@ export function InfoTab({ node, isCreator, busy, cardFill, feeling, cardLook, te
             {node.text ? <MathText text={node.text} /> : node.prompt ? <span className="text-ink-soft italic">{node.prompt}</span> : null}
           </div>
         )}
+      </div>
+      <QuickTools tools={quickTools} />
       </div>
       {overflow && onCarryText && (
         <TextOverflowOffer

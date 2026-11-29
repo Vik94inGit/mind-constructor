@@ -578,6 +578,8 @@ const ui: UiStrings = {
     extractTextTitle:
       "Exportovat text clusteru tohoto uzlu — i každého clusteru s kořenem v jeho potomcích. Export textu celé mapy najdete v nabídce + na panelu nástrojů.",
     copyWhat: "Co zkopírovat",
+    quickTools: "Nástroje",
+    quickToolsTitle: "Nástroje pro tuto myšlenku",
     copyNode: "Tento uzel",
     copyZone: "Celou zónu",
     copyAbove: "Strom nad ním",
