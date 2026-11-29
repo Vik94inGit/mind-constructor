@@ -4,7 +4,7 @@ import * as edgesApi from "../api/edges";
 import { ApiRequestError } from "../api/client";
 import { buildNodeClipboard, pastedExtras, readNodeClipboard, writeNodeClipboard } from "../utils/nodeClipboard";
 import { pictureDataUrl } from "../utils/images";
-import { buildTreeExport, stepPrefix, stepRank } from "../utils/textExport";
+import { buildTreeExport, exportWords, stepRank, typeLabel } from "../utils/textExport";
 import { ancestorChain, formatChain, readableText, writeClipboardText, zoneRootFor } from "../utils/copyScopes";
 import { treeFrom } from "../utils/mapGraph";
 import { nodeRefId } from "../utils/nodeType";
@@ -228,7 +228,8 @@ export function useClipboardActions({
     // See copySelection's own comment above — same reason this reads the
     // returned map instead of `n.text` directly.
     const textById = await ensureNodeText(picked.map((n) => n.nodeId));
-    const text = picked.map((n) => `${stepPrefix(n)}${n.type}: ${textById[n.nodeId] ?? n.text}`).join("\n");
+    const words = exportWords(t);
+    const text = picked.map((n) => `${typeLabel(n, words)}${textById[n.nodeId] ?? n.text}`).join("\n");
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -318,7 +319,7 @@ export function useClipboardActions({
     if (scope === "above") {
       const chain = ancestorChain(nodes.filter(real), nodeId);
       if (chain.length === 0) return null;
-      return ensureNodeText(chain.map((n) => n.nodeId)).then((byId) => formatChain(chain, (n) => byId[n.nodeId] ?? n.text));
+      return ensureNodeText(chain.map((n) => n.nodeId)).then((byId) => formatChain(chain, (n) => byId[n.nodeId] ?? n.text, exportWords(t)));
     }
     const rootId = zoneRootFor(nodes, nodeGroups, nodeId);
     const zone = rootId ? collectClusterSubtree(rootId).filter(real) : [];
@@ -327,6 +328,7 @@ export function useClipboardActions({
       buildTreeExport(
         zone.map((n) => ({ ...n, text: readableText(byId[n.nodeId] ?? n.text) })),
         positions,
+        exportWords(t),
       ),
     );
   }

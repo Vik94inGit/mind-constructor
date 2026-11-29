@@ -5,7 +5,8 @@
 // pasted into won't draw.
 import { splitMath } from "./mathText";
 import { nodeRefId } from "./nodeType";
-import { stepPrefix } from "./textExport";
+import { ENGLISH_EXPORT_WORDS, typeLabel } from "./textExport";
+import type { ExportWords } from "./textExport";
 import type { NodeGroup } from "./canvasLayout";
 import type { NodeDoc } from "../types";
 
@@ -168,12 +169,16 @@ export function ancestorChain(nodes: NodeDoc[], nodeId: string): NodeDoc[] {
 }
 
 /** The chain as an outline, each node indented under the one above it, a long text's later lines kept under its first. */
-export function formatChain(chain: NodeDoc[], textOf: (n: NodeDoc) => string = (n) => n.text): string {
+export function formatChain(
+  chain: NodeDoc[],
+  textOf: (n: NodeDoc) => string = (n) => n.text,
+  words: ExportWords = ENGLISH_EXPORT_WORDS,
+): string {
   return chain
     .map((n, depth) => {
       const pad = "  ".repeat(depth);
       const [first, ...rest] = readableText(textOf(n)).split("\n");
-      const head = `${pad}${stepPrefix(n)}${n.type}: ${first}`;
+      const head = `${pad}${typeLabel(n, words)}${first}`;
       return [head, ...rest.map((line) => `${pad}  ${line}`)].join("\n");
     })
     .join("\n");

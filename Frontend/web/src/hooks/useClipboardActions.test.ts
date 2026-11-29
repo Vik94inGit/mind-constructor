@@ -28,6 +28,8 @@ const t = {
       cutDone: (n: number) => `CUT_${n}`,
     },
     templates: { undo: "UNDO" },
+    types: {},
+    exportText: { otherNodes: "OTHER", empty: "EMPTY" },
     errors: {
       clipboard: "CLIPBOARD_ERROR",
       paste: "PASTE_ERROR",

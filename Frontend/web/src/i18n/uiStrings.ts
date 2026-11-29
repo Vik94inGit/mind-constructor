@@ -698,6 +698,9 @@ export interface UiStrings {
     /** Extract text's depth choice: how many levels of the tree to take. */
     levels: string;
     allLevels: string;
+    /** Written into the exported text: the heading over nodes on no branch, and the line for an empty map. */
+    otherNodes: string;
+    empty: string;
   };
   summary: { title: (mapName: string) => string; nodes: (count: number) => string; members: (count: number) => string };
   cardMenuLabel: string;
@@ -1673,6 +1676,8 @@ const en: UiStrings = {
     solutionAndProblems: "Solution and problems",
     levels: "Levels",
     allLevels: "All",
+    otherNodes: "Other thoughts",
+    empty: "Nothing to export yet — this map has no thoughts.",
   },
   summary: {
     title: (name) => `Summary — "${name}"`,

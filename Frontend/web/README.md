@@ -468,7 +468,9 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   *Whole zone* (the zone it heads, else the one it sits in, castles inside included, as the same outline
   *Extract text…* gives) and *Tree above* (its parents from the top of the branch down to it, indented).
   Formulas copy as readable text (`x²`, `d/dx`, `√(x+1)`) rather than LaTeX (`utils/copyScopes.ts`,
-  `map/nodePanel/CopyMenu.tsx`).
+  `map/nodePanel/CopyMenu.tsx`). Every exported or copied text names each thought's type in the
+  interface language (*## Проблема: …* in Russian), without the hint in brackets the type pickers show
+  (`exportWords` in `utils/textExport.ts`).
 - **Keyboard copy, paste and delete** — with nothing being typed in, Ctrl/Cmd+C copies the chosen
   node or group and Ctrl/Cmd+V pastes it, on this map or another, with its text, pictures, picture
   icon and card, emoji, shape and card size (`utils/nodeClipboard.ts`, `hooks/useClipboardActions.ts`);
