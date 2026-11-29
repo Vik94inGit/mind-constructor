@@ -82,6 +82,15 @@ vi.mock("../src/models/Map.js", () => ({
   },
 }));
 
+// Map.findOne(...).select(...).lean() — the shape getNodesByMapDao's own
+// membership read uses.
+function leanMap(result: unknown) {
+  const chain: any = {};
+  chain.select = vi.fn().mockReturnValue(chain);
+  chain.lean = vi.fn().mockResolvedValue(result);
+  return chain;
+}
+
 describe("mapsDao", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -127,7 +136,7 @@ describe("mapsDao", () => {
 
     await getMapsDao("user1");
 
-    expect(Map.find).toHaveBeenCalledWith({ $or: [{ members: "user1" }] });
+    expect(Map.find).toHaveBeenCalledWith({ members: "user1" });
   });
 
   it("getMapsDao - strips _id/__v and internal-only fields, keeps memberCount, adds names and node count", async () => {
@@ -182,15 +191,12 @@ describe("mapsDao", () => {
 
     const result = await getMapByIdDao("pub123", "user1");
 
-    expect(Map.findOne).toHaveBeenCalledWith({
-      mapId: "pub123",
-      $or: [{ members: "user1" }],
-    });
+    expect(Map.findOne).toHaveBeenCalledWith({ mapId: "pub123", members: "user1" });
     expect(result).toEqual(mockMap);
   });
 
   it("getNodesByMapDao - returns null when the user isn't a member", async () => {
-    vi.mocked(Map.findOne).mockResolvedValue(null as never);
+    vi.mocked(Map.findOne).mockReturnValue(leanMap(null));
 
     const result = await getNodesByMapDao("pub123", "user1");
 
@@ -204,7 +210,7 @@ describe("mapsDao", () => {
 
   it("getNodesByMapDao - returns all nodes on the map for a member", async () => {
     const map = { _id: "m1", mapId: "pub123", ownerId: "user1" };
-    vi.mocked(Map.findOne).mockResolvedValue(map as never);
+    vi.mocked(Map.findOne).mockReturnValue(leanMap(map));
     // Node.find(...).select(...).populate(...)x5.lean() — a real Mongoose
     // Query stays chainable across select()/populate()/lean() and is itself
     // thenable, so the mock needs the same shape.
@@ -221,12 +227,14 @@ describe("mapsDao", () => {
     expect(chain.populate).toHaveBeenNthCalledWith(1, "userId", "username");
     expect(chain.populate).toHaveBeenNthCalledWith(2, "parentId", "-_id nodeId text type");
     expect(chain.populate).toHaveBeenNthCalledWith(3, "targetNodeId", "-_id nodeId text type");
+    expect(chain.populate).toHaveBeenNthCalledWith(4, "protectsNodeId", "-_id nodeId text type");
+    expect(chain.populate).toHaveBeenNthCalledWith(5, "packedIntoNodeId", "-_id nodeId text type");
     expect(chain.lean).toHaveBeenCalled();
     expect(result).toEqual([{ text: "n1" }]);
   });
 
   it("getNodesByMapDao - leaves out the branches hidden from members, for a member who is not the owner", async () => {
-    vi.mocked(Map.findOne).mockResolvedValue({ _id: "m1", mapId: "pub123", ownerId: "owner1" } as never);
+    vi.mocked(Map.findOne).mockReturnValue(leanMap({ _id: "m1", mapId: "pub123", ownerId: "owner1" }));
     const chain: any = {};
     chain.select = vi.fn().mockReturnValue(chain);
     chain.populate = vi.fn().mockReturnValue(chain);
@@ -263,7 +271,7 @@ describe("mapsDao", () => {
     await updateMapDao("pub123", "user1", updates);
 
     expect(Map.findOneAndUpdate).toHaveBeenCalledWith(
-      { mapId: "pub123", $or: [{ ownerId: "user1" }] },
+      { mapId: "pub123", ownerId: "user1" },
       { $set: updates },
       { new: true, runValidators: true },
     );

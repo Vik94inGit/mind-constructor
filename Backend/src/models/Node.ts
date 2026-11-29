@@ -329,5 +329,12 @@ NodeSchema.index({ targetNodeId: 1 });
 // Compound, matching findActiveProtectorDao's exact filter shape (checked on
 // every attack).
 NodeSchema.index({ protectsNodeId: 1, isProtection: 1, defeated: 1 });
+// packedIntoNodeId: packAbl.ts's countPackedMembersDao counts a container's
+// members by this alone, unscoped by map.
+NodeSchema.index({ packedIntoNodeId: 1 });
+// mapId + createdAt: finishAbl.ts's "whose word was last" (findLatestNodeOnMapDao)
+// takes the map's newest node straight from the index instead of sorting
+// every node of the map.
+NodeSchema.index({ mapId: 1, createdAt: -1, _id: -1 });
 
 export const Node = mongoose.model("Node", NodeSchema);

@@ -324,6 +324,12 @@ export const updateNodeAbl = async (
   // Writing text into a ghost fills it in (see Node.ghost).
   if (typeof definedUpdates.text === "string") definedUpdates.ghost = false;
 
+  // The node as it is now, read at most once however many of the checks
+  // below need it (a parent change, a picture colour, a zone colour, the
+  // history snapshot and the picture store each used to read it again).
+  let current: Promise<Awaited<ReturnType<typeof findNodeByPublicIdDao>>> | undefined;
+  const loadNode = () => (current ??= findNodeByPublicIdDao(publicNodeId));
+
   // parentId arrives as a public nodeId (or explicit null to clear it) —
   // this was passing it straight through unresolved, so setting a real
   // parentId here always failed the ObjectId cast server-side. Resolved the
@@ -341,7 +347,7 @@ export const updateNodeAbl = async (
       const parent = await findNodeByPublicIdDao(publicParentId);
       if (!parent) throw new ParentNotFoundError();
       if (parent.userId.toString() !== userId.toString()) throw new ParentNotOwnedError();
-      const node = await findNodeByPublicIdDao(publicNodeId);
+      const node = await loadNode();
       if (!node) return null;
       if (parent.mapId.toString() !== node.mapId.toString()) throw new CrossMapParentError();
       definedUpdates.parentId = parent._id;
@@ -350,7 +356,7 @@ export const updateNodeAbl = async (
 
   // Only a dot of a picture has a picture colour; it lives inside Node.picture.
   if ("pictureColor" in definedUpdates) {
-    const node = await findNodeByPublicIdDao(publicNodeId);
+    const node = await loadNode();
     if (!node) return null;
     if (!node.picture) throw new ValidationError("node is not part of a picture");
     definedUpdates["picture.color"] = definedUpdates.pictureColor;
@@ -358,13 +364,13 @@ export const updateNodeAbl = async (
   }
 
   if (typeof definedUpdates.zoneColor === "string") {
-    const node = await findNodeByPublicIdDao(publicNodeId);
+    const node = await loadNode();
     if (node && (await zoneColorTakenDao(node.mapId, definedUpdates.zoneColor as ZonePaletteColor, userId))) throw new ZoneColorTakenError();
   }
 
   // In a discussion, a change to what a node says goes into the map's
   // history (see historyAbl.ts) — so read it as it was first.
-  const before = HISTORY_FIELDS.some((f) => f in definedUpdates) ? await findNodeByPublicIdDao(publicNodeId) : null;
+  const before = HISTORY_FIELDS.some((f) => f in definedUpdates) ? await loadNode() : null;
 
   if (!IMAGE_FIELDS.some((f) => f in definedUpdates)) {
     const updated = await updateNodeDao(publicNodeId, userId, definedUpdates);
@@ -375,7 +381,7 @@ export const updateNodeAbl = async (
   // Pictures go to the image store, and the node keeps their addresses.
   // Only the node's creator may edit it — the same rule updateNodeDao's own
   // filter applies, checked first here so nobody else can store pictures.
-  const node = await findNodeByPublicIdDao(publicNodeId);
+  const node = await loadNode();
   if (!node || node.userId.toString() !== userId.toString()) return null;
   await storeImageFields(definedUpdates, node, userId);
   const updated = await updateNodeDao(publicNodeId, userId, definedUpdates);
