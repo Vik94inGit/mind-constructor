@@ -16,6 +16,7 @@ import { usePositionGlide } from "../hooks/usePositionGlide";
 import { useMapViewerPrefs } from "../hooks/useMapViewerPrefs";
 import { useZoneFocus } from "../hooks/useZoneFocus";
 import { usePresentation } from "../hooks/usePresentation";
+import { usePresentationReplay } from "../hooks/usePresentationReplay";
 import { usePuzzleConnect } from "../hooks/usePuzzleConnect";
 import { useMapKeyboard } from "../hooks/useMapKeyboard";
 import { useSelectionActions } from "../hooks/useSelectionActions";
@@ -707,6 +708,15 @@ export function MapPage() {
 
   // Nodes that leave the map pop where they stood — see hooks/useNodeBursts.ts.
   const bursts = useNodeBursts(mapId, nodes, positions);
+  // What was added or deleted while presenting, told back on the canvas as
+  // the presentation closes — see hooks/usePresentationReplay.ts.
+  const { bursts: replayBursts, skip: skipReplay } = usePresentationReplay({
+    presenting,
+    nodes,
+    positions,
+    canvasRef,
+    centerOnPoint,
+  });
 
   // The zones, their realm reading and sentiments — see hooks/useZoneGroups.ts.
   const { nodeGroups, subzones, holds, groupSentimentByNode, circleRootSentimentByNode } = useZoneGroups({
@@ -2254,7 +2264,10 @@ export function MapPage() {
               if (!drawMode && !chooseMode && !packMode) setSelectedId(null);
             }}
             // Any press anywhere on the canvas cuts the entrance short.
-            onAnyPress={skipEntrance}
+            onAnyPress={() => {
+              skipEntrance();
+              skipReplay();
+            }}
             onClick={(e) => {
               // See onCanvasPointerDown's own onUp comment — the trailing
               // native click a completed marquee drag leaves behind on this
@@ -2349,7 +2362,7 @@ export function MapPage() {
                 ) : null;
               })()}
 
-            {bursts.map((b) => (
+            {[...bursts, ...replayBursts].map((b) => (
               <NodeBurst key={b.id} x={b.x} y={b.y} boom={b.boom} />
             ))}
 
@@ -2678,6 +2691,8 @@ export function MapPage() {
               onIndexChange={setSlideIndex}
               onExit={exitPresentation}
               onOpenNode={(id) => {
+                // Straight to the node it names: no replay of the edits first.
+                skipReplay();
                 exitPresentation();
                 setSelectedId(id);
                 centerOnNode(id);
