@@ -449,14 +449,14 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   problems*, which takes the answers' whole branches, every level, not only what the drawn subzone holds), one *Shape* for your nodes in it, and
   *Delete* for them, above its view, layout and look.
 - **Problem and solutions subzone** — inside a Problem's (or Problematic option's) zone, the problem and
-  the Solutions and Options that answer it get a dashed area of their own in the solutions' colour, so the
+  the Solutions and Options that answer it get a soft area of their own in the solutions' colour, so the
   answers stand out among everything else hanging from it; a Solution's (or Option's) zone sets apart the
   Problems and Problematic options it runs into the same way. It comes on its own, from the node types,
   and holds the answers' own children too, except a grandchild that is the parent of 2+ children: that
   branch has its own zone and is left out, so it adds no noise. A zone whose children all answer it gets
   no subzone, since the zone already is one; a problem with just one solution gets one round the pair, even
   with no zone of its own. The line runs round every member, clear of the cards, so a child never sits
-  half outside on a corner. Drawn only, a tap still lands on the zone (`utils/answerSubzone.ts`). The minimap draws them too, as an unfilled bold dashed ring, so they read apart from its filled zones.
+  half outside on a corner. Drawn only, a tap still lands on the zone (`utils/answerSubzone.ts`). The zones lead: a subzone is only a soft tone with a faint edge on the canvas, and a soft tone with no line on the minimap.
 - **Node panel's top row and its connections** — the big ← → arrows and the panel's tabs (Info, Modify,
   Connections, …) share one row at the top of the panel, the tabs scrolling sideways when they don't all fit.
   The Connections tab lists the parent it hangs from and the children hanging

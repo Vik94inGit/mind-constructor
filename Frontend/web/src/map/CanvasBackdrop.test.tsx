@@ -202,7 +202,7 @@ describe("CanvasBackdrop subzones", () => {
     { nodeId: "a", text: "", type: "Solution", parentId: "root" },
   ] as unknown as React.ComponentProps<typeof CanvasBackdrop>["visibleNodes"];
 
-  it("draws a subzone round its members where they are now, dashed and taking no clicks", () => {
+  it("draws a subzone round its members where they are now, softly and taking no clicks", () => {
     renderBackdrop({
       subzones: [subzone],
       visibleNodes: members,
@@ -210,7 +210,9 @@ describe("CanvasBackdrop subzones", () => {
     });
     const drawn = document.querySelector('[data-testid="answer-subzone"]')!;
     expect(drawn).not.toBeNull();
-    expect(drawn.getAttribute("stroke-dasharray")).toBe("6 5");
+    // A soft tone with a faint solid edge, no dashes: quieter than the zone.
+    expect(drawn.getAttribute("stroke-dasharray")).toBeNull();
+    expect(Number(drawn.getAttribute("fill-opacity"))).toBeLessThan(0.14);
     expect((drawn as SVGElement).style.pointerEvents).toBe("");
     const xs = (drawn.getAttribute("d") ?? "").match(/-?\d+(?=,)/g)!.map(Number);
     expect(Math.min(...xs)).toBeLessThan(100);
