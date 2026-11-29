@@ -1,16 +1,48 @@
 import { nodeRefId } from "./nodeType";
 import { childrenByParent as groupByParent } from "./mapGraph";
-import type { NodeDoc } from "../types";
+import type { NodeDoc, NodeType } from "../types";
+import type { Translation } from "../i18n/translations";
 
 // Numbered steps (Node.order) come first, in step order; everything else keeps
 // its on-canvas position order. A step number also prefixes the node's line.
 export const stepRank = (n: NodeDoc) => n.order ?? Number.MAX_SAFE_INTEGER;
 export const stepPrefix = (n: NodeDoc) => (n.order != null ? `${n.order}. ` : "");
 
+/** The words an export writes besides the nodes' own text: each type's name, the loose nodes' heading and the empty map's line. */
+export interface ExportWords {
+  type: (type: NodeType) => string;
+  otherNodes: string;
+  empty: string;
+}
+
+/** The stored (English) words, for when no interface language is given. */
+export const ENGLISH_EXPORT_WORDS: ExportWords = {
+  type: (type) => type,
+  otherNodes: "Other thoughts",
+  empty: "Nothing to export yet — this map has no thoughts.",
+};
+
+/**
+ * The export's words in the interface language. A type's name drops the hint
+ * in brackets the type pickers show ("Solution (goal)" writes "Solution").
+ */
+export function exportWords(t: Translation): ExportWords {
+  return {
+    type: (type) => (t.ui.types[type] ?? type).replace(/\s*\([^)]*\)\s*$/, ""),
+    otherNodes: t.ui.exportText.otherNodes,
+    empty: t.ui.exportText.empty,
+  };
+}
+
+/** "3. Problem: " — the step number and the type's name in front of a node's text. */
+export const typeLabel = (n: NodeDoc, words: ExportWords = ENGLISH_EXPORT_WORDS) =>
+  `${stepPrefix(n)}${words.type(n.type)}: `;
+
 // Walks the map's branch tree (Node.parentId — the same lineage
 // nodeGroups/branch-arrows already read on the canvas, not the separate
 // Link/Edge graph) and writes it as one markdown outline: each top node
-// that has children is a "## Type: text" heading, and everything below it
+// that has children is a "## Type: text" heading (the type named in the
+// interface language, `words`), and everything below it
 // follows as nested bullets, each node once, its children indented under
 // it. A long text's later lines stay indented under its first. Nodes are
 // ordered by step number, then top-to-bottom, then left-to-right, at every
@@ -21,11 +53,12 @@ export const stepPrefix = (n: NodeDoc) => (n.order != null ? `${n.order}. ` : ""
 // the argument tree, and would otherwise flood the export.
 //
 // A node with no branch at all (neither a parent nor anyone's child in the
-// list) is collected into one trailing "Other nodes" section instead of
+// list) is collected into one trailing "Other thoughts" section instead of
 // silently dropped.
 export function buildTreeExport(
   allNodes: NodeDoc[],
   positions: Map<string, { x: number; y: number }>,
+  words: ExportWords = ENGLISH_EXPORT_WORDS,
 ): string {
   const nodes = allNodes.filter((n) => !n.isWeapon && !n.isProtection);
   const byId = new Map(nodes.map((n) => [n.nodeId, n]));
@@ -45,7 +78,7 @@ export function buildTreeExport(
     const pb = pos(b);
     return stepRank(a) - stepRank(b) || pa.y - pb.y || pa.x - pb.x;
   }
-  const label = (n: NodeDoc) => `${stepPrefix(n)}${n.type}: `;
+  const label = (n: NodeDoc) => typeLabel(n, words);
 
   const lines: string[] = [];
   const written = new Set<string>();
@@ -85,12 +118,12 @@ export function buildTreeExport(
 
   const orphans = nodes.filter((n) => !written.has(n.nodeId)).sort(byPosition);
   if (orphans.length > 0) {
-    lines.push("## Other nodes");
+    lines.push(`## ${words.otherNodes}`);
     for (const n of orphans) lines.push(`- ${label(n)}${n.text}`);
     lines.push("");
   }
 
-  return lines.join("\n").trim() || "Nothing to export yet — this map has no nodes.";
+  return lines.join("\n").trim() || words.empty;
 }
 
 /**

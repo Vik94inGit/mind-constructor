@@ -1010,6 +1010,8 @@ const ui: UiStrings = {
     solutionAndProblems: "Рішення і проблеми",
     levels: "Рівні",
     allLevels: "Усі",
+    otherNodes: "Інші думки",
+    empty: "Поки що нічого експортувати — на цій карті немає думок.",
   },
   summary: {
     title: (name) => `Підсумок — «${name}»`,

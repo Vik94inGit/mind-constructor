@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal } from "./Modal";
 import { useI18n } from "../i18n/I18nContext";
-import { buildTreeExport, exportDepths, limitDepth } from "../utils/textExport";
+import { buildTreeExport, exportDepths, exportWords, limitDepth } from "../utils/textExport";
 import type { NodeDoc } from "../types";
 import { feature } from "../utils/usage";
 import { ErrorBanner } from "./ErrorBanner";
@@ -31,7 +31,7 @@ export function ExportTextModal({ mapName, nodes, positions, onClose, subzone }:
   const [levels, setLevels] = useState<number | null>(null);
   const picked = subzone && onlySubzone ? subzone.nodes : nodes;
   const deepest = Math.max(0, ...exportDepths(picked).values());
-  const text = buildTreeExport(limitDepth(picked, levels != null && levels < deepest ? levels : null), positions);
+  const text = buildTreeExport(limitDepth(picked, levels != null && levels < deepest ? levels : null), positions, exportWords(t));
   const pill = (on: boolean) =>
     `cursor-pointer rounded-full border px-3 py-[0.3rem] text-[0.82rem] font-semibold transition-[background-color,border-color] duration-[120ms] ${
       on ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink hover:bg-surface-2"

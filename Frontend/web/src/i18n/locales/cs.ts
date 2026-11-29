@@ -1002,6 +1002,8 @@ const ui: UiStrings = {
     solutionAndProblems: "Řešení a problémy",
     levels: "Úrovně",
     allLevels: "Vše",
+    otherNodes: "Další myšlenky",
+    empty: "Zatím není co exportovat — tato mapa nemá žádné myšlenky.",
   },
   summary: {
     title: (name) => `Souhrn — „${name}“`,
