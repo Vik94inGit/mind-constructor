@@ -65,7 +65,9 @@ export const getHiddenNodesDao = async (mapInternalId: mongoose.Types.ObjectId):
 // For a live broadcast: is any of these public node ids hidden on this map?
 export const anyPublicNodeHiddenDao = async (publicMapId: string, publicNodeIds: Set<string>): Promise<boolean> => {
   if (publicNodeIds.size === 0) return false;
-  const map = await Map.findOne({ mapId: publicMapId }).select("_id");
+  const map = await Map.findOne({ mapId: publicMapId })
+    .select("_id")
+    .lean<{ _id: mongoose.Types.ObjectId } | null>();
   if (!map) return false;
   const hidden = await getHiddenNodesDao(map._id);
   for (const id of publicNodeIds) if (hidden.publicIds.has(id)) return true;

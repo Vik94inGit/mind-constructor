@@ -522,6 +522,21 @@ describe("nodeAbl", () => {
       expect(updateNodeDao).toHaveBeenCalledWith("node1", "user1", { zoneColor: "sky" });
     });
 
+    it("reads the node once however many checks need it", async () => {
+      vi.mocked(findNodeByPublicIdDao).mockResolvedValue({
+        _id: "n1", mapId: "m1", userId: "user1", picture: { id: "p1", kind: "heart", dot: 0 },
+      } as never);
+      vi.mocked(zoneColorTakenDao).mockResolvedValue(false);
+      vi.mocked(updateNodeDao).mockResolvedValue({ nodeId: "node1" } as never);
+
+      await updateNodeAbl("node1", "user1", { text: "New", zoneColor: "sky", pictureColor: "sky" });
+
+      expect(findNodeByPublicIdDao).toHaveBeenCalledTimes(1);
+      expect(updateNodeDao).toHaveBeenCalledWith("node1", "user1", {
+        text: "New", ghost: false, zoneColor: "sky", "picture.color": "sky",
+      });
+    });
+
     it("passes only the provided fields through to the DAO", async () => {
       vi.mocked(updateNodeDao).mockResolvedValue({ nodeId: "node1" } as never);
 

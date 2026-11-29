@@ -1,11 +1,17 @@
 import { describe, beforeEach, it, expect, vi } from "vitest";
 import { Node } from "../src/models/Node.js";
 import { Edge } from "../src/models/Edge.js";
-import { deleteNodeDao, incrementBlockedDamageDao } from "../src/dao/nodeDao.js";
+import { deleteNodeDao, findNodeDao, incrementBlockedDamageDao, setLockedNodesDao } from "../src/dao/nodeDao.js";
 import { deleteImagesByNodesDao } from "../src/dao/imageDao.js";
+import { findMemberMapByInternalIdDao } from "../src/dao/mapsDao.js";
+import { getHiddenNodesDao } from "../src/dao/visibilityDao.js";
+
+vi.mock("../src/dao/mapsDao.js", () => ({ findMemberMapByInternalIdDao: vi.fn() }));
+vi.mock("../src/dao/visibilityDao.js", () => ({ getHiddenNodesDao: vi.fn() }));
 
 vi.mock("../src/models/Node.js", () => ({
   Node: {
+    findOne: vi.fn(),
     findOneAndDelete: vi.fn(),
     // The cascade's lookup of the weapon/protection nodes going with it.
     find: vi.fn(() => ({ lean: vi.fn().mockResolvedValue([{ _id: "w1" }]) })),
@@ -70,6 +76,11 @@ describe("nodeDao", () => {
       expect(Node.updateMany).toHaveBeenCalledWith(
         { mapId: "map1", parentId: "n1" },
         { $set: { parentId: null } },
+      );
+      // A deleted container unpacks its members, looked for in its own map only.
+      expect(Node.updateMany).toHaveBeenCalledWith(
+        { mapId: "map1", packedIntoNodeId: "n1" },
+        { $set: { packedIntoNodeId: null } },
       );
     });
 
@@ -145,6 +156,42 @@ describe("nodeDao", () => {
         { new: true },
       );
       expect(result).toEqual(updated);
+    });
+  });
+
+  describe("findNodeDao", () => {
+    it("refuses a caller who isn't a member of the node's map", async () => {
+      vi.mocked(Node.findOne).mockResolvedValue({ _id: "n1", mapId: "m1" } as never);
+      vi.mocked(findMemberMapByInternalIdDao).mockResolvedValue(null);
+
+      expect(await findNodeDao("node1", "stranger")).toBeNull();
+      expect(findMemberMapByInternalIdDao).toHaveBeenCalledWith("m1", "stranger");
+    });
+
+    it("gives the owner the node without looking at hidden branches", async () => {
+      const node = { _id: "n1", mapId: "m1" };
+      vi.mocked(Node.findOne).mockResolvedValue(node as never);
+      vi.mocked(findMemberMapByInternalIdDao).mockResolvedValue({ _id: "m1", ownerId: "owner1" } as never);
+
+      expect(await findNodeDao("node1", "owner1")).toBe(node);
+      expect(getHiddenNodesDao).not.toHaveBeenCalled();
+    });
+
+    it("hides a node in a hidden branch from an invited member", async () => {
+      vi.mocked(Node.findOne).mockResolvedValue({ _id: "n1", mapId: "m1" } as never);
+      vi.mocked(findMemberMapByInternalIdDao).mockResolvedValue({ _id: "m1", ownerId: "owner1" } as never);
+      vi.mocked(getHiddenNodesDao).mockResolvedValue({ ids: new Set(["n1"]), publicIds: new Set(["node1"]) });
+
+      expect(await findNodeDao("node1", "member1")).toBeNull();
+    });
+  });
+
+  describe("setLockedNodesDao", () => {
+    it("locks the given nodes and unlocks the rest of the map", async () => {
+      await setLockedNodesDao("m1", ["a", "b"]);
+
+      expect(Node.updateMany).toHaveBeenCalledWith({ mapId: "m1", nodeId: { $in: ["a", "b"] } }, { $set: { locked: true } });
+      expect(Node.updateMany).toHaveBeenCalledWith({ mapId: "m1", nodeId: { $nin: ["a", "b"] } }, { $set: { locked: false } });
     });
   });
 });

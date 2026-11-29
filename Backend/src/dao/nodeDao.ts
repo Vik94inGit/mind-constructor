@@ -2,7 +2,8 @@ import { nanoid } from "nanoid";
 import mongoose from "mongoose";
 import { Node, type NodeType, type WeaponIcon, type ZonePaletteColor } from "../models/Node.js";
 import { Edge } from "../models/Edge.js";
-import { isMapMemberDao, getMapByInternalIdDao } from "./mapsDao.js";
+import { findMemberMapByInternalIdDao } from "./mapsDao.js";
+import { NODE_REF_FIELDS, NODE_REF_SELECT } from "./nodeRefs.js";
 import { getHiddenNodesDao } from "./visibilityDao.js";
 import { deleteImagesByNodesDao } from "./imageDao.js";
 
@@ -51,10 +52,7 @@ export const findNodeByInternalIdDao = async (
 // nodeController.ts/edgeController.ts).
 export const NODE_POPULATE = [
   { path: "userId", select: "username" },
-  { path: "parentId", select: "nodeId text type" },
-  { path: "targetNodeId", select: "nodeId text type" },
-  { path: "protectsNodeId", select: "nodeId text type" },
-  { path: "packedIntoNodeId", select: "nodeId text type" },
+  ...NODE_REF_FIELDS.map((path) => ({ path, select: NODE_REF_SELECT })),
   { path: "mapId", select: "mapId" },
 ];
 
@@ -260,12 +258,12 @@ export const findNodeDao = async (publicNodeId: string, userId: string) => {
   const node = await findNodeByPublicIdDao(publicNodeId);
   if (!node) return null;
 
-  const isMember = await isMapMemberDao(node.mapId, userId);
-  if (!isMember) return null;
+  // One read answers both "is the caller a member?" and "are they the owner?".
+  const map = await findMemberMapByInternalIdDao(node.mapId, userId);
+  if (!map) return null;
 
   // An invited member cannot open a node in a branch the owner has hidden.
-  const map = await getMapByInternalIdDao(node.mapId);
-  if (map && map.ownerId.toString() !== userId.toString()) {
+  if (map.ownerId.toString() !== userId.toString()) {
     const hidden = await getHiddenNodesDao(node.mapId);
     if (hidden.ids.has(node._id.toString())) return null;
   }
@@ -373,8 +371,9 @@ const cascadeAfterNodeDeleted = async (node: InstanceType<typeof Node>) => {
     // Deleting a container unpacks its members instead of leaving them
     // forever hidden with a dangling packedIntoNodeId — mirrors the
     // parentId line above (deleting a parent doesn't delete its children,
-    // it just clears the link).
-    Node.updateMany({ packedIntoNodeId: node._id }, { $set: { packedIntoNodeId: null } }),
+    // it just clears the link). Scoped to the map like the parentId line
+    // (packAbl.ts only ever packs nodes of the container's own map).
+    Node.updateMany({ mapId: node.mapId, packedIntoNodeId: node._id }, { $set: { packedIntoNodeId: null } }),
   ]);
 
   return damagedProtectedNode;
@@ -422,14 +421,11 @@ export const setLockedNodesDao = async (
   mapInternalId: MapInternalId,
   lockedNodeIds: string[],
 ) => {
-  await Node.updateMany(
-    { mapId: mapInternalId, nodeId: { $in: lockedNodeIds } },
-    { $set: { locked: true } },
-  );
-  await Node.updateMany(
-    { mapId: mapInternalId, nodeId: { $nin: lockedNodeIds } },
-    { $set: { locked: false } },
-  );
+  // The two sets don't overlap, so both writes go out at once.
+  await Promise.all([
+    Node.updateMany({ mapId: mapInternalId, nodeId: { $in: lockedNodeIds } }, { $set: { locked: true } }),
+    Node.updateMany({ mapId: mapInternalId, nodeId: { $nin: lockedNodeIds } }, { $set: { locked: false } }),
+  ]);
 };
 
 // Takes the map's internal _id (not the public mapId) — the caller is

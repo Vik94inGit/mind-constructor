@@ -104,7 +104,9 @@ attack-indicators,summary}`, not `/api/maps/{mapId}/...`). `GET /api/search?q=` 
   `userStateAbl`, `folderAbl`, `adminAbl` (the admin page's clean-up: unused accounts, any map), `usageAbl` (usage events: only names from its `EVENT_PROPS` and short whitelisted labels are kept, never a thought's text; unknown events or labels and times older than a week are dropped quietly so one bad event doesn't lose the batch).
 - **`src/dao/*.ts`** (`userDao`, `mapsDao`, `nodeDao`, `edgeDao`, `lineDao`, `attackDao`, `imageDao`, `historyDao`,
   `visibilityDao`, `userStateDao`, `folderDao`, `usageDao`, `adminDao`, `userContentDao`) — the only layer
-  that touches Mongoose models directly.
+  that touches Mongoose models directly. `dao/nodeRefs.ts` lists the Node fields that point at another node and
+  their populate projection, shared by `nodeDao`'s `NODE_POPULATE` and `mapsDao`'s `getNodesByMapDao`; add a new
+  node-ref field there, not to either list.
 - **`src/models/*.ts`** (`User`, `Map`, `Node`, `Edge`, `Line`, `Attack`, `Image`, `NodeRevision`, `UserState`, `Folder`, `UsageEvent` (one usage event: user, name, labels, demo flag, time and UTC day; a TTL index drops it after 400 days)) — schemas. Each one strips
   `_id`/`__v` in its `toJSON` transform and exposes only a public id instead (`nodeId`, `mapId`,
   `edgeId` — nanoids, not Mongo ObjectIds). **This public/internal id split is load-bearing

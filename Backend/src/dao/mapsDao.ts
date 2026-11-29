@@ -11,6 +11,7 @@ import { getHiddenNodesDao } from "./visibilityDao.js";
 import { removeMapFromAllFoldersDao } from "./folderDao.js";
 import { removeMapViewStatesDao } from "./userStateDao.js";
 import { deleteImagesByMapDao } from "./imageDao.js";
+import { NODE_REF_FIELDS, NODE_REF_SELECT } from "./nodeRefs.js";
 
 export const findMapByPublicIdDao = async (publicMapId: string) => {
   return await Map.findOne({ mapId: publicMapId });
@@ -25,7 +26,7 @@ export const getMapsDao = async (
       ? { ownerId: currentUserId }
       : filterType === "shared"
         ? { members: currentUserId, ownerId: { $ne: currentUserId } }
-        : { $or: [{ members: currentUserId }] };
+        : { members: currentUserId };
   // .lean() — this list is only ever serialized to JSON for the dashboard,
   // never mutated/saved back. A leaned result skips the schema's own toJSON
   // transform (which normally strips _id/__v), so those are stripped by
@@ -81,10 +82,7 @@ export const getMapsDao = async (
 
 export const getMapByIdDao = async (publicMapId: string, userId: string) => {
   // Single database lookup using public string mapId AND authorization check
-  return await Map.findOne({
-    mapId: publicMapId,
-    $or: [{ members: userId }],
-  }).exec();
+  return await Map.findOne({ mapId: publicMapId, members: userId }).exec();
 };
 
 // Checks membership by the map's internal _id (use when you already have the
@@ -99,6 +97,28 @@ export const isMapMemberDao = async (mapInternalId: unknown, userId: string) => 
 // so can't go through the public-id + membership lookup getMapByIdDao does.
 export const getMapByInternalIdDao = async (mapInternalId: unknown) => {
   return await Map.findById(mapInternalId);
+};
+
+// The map by its internal _id, only if the caller is a member, with just
+// enough to tell the owner apart — membership and ownership in one read
+// (nodeDao.ts's findNodeDao).
+export const findMemberMapByInternalIdDao = async (mapInternalId: unknown, userId: string) => {
+  return await Map.findOne({ _id: mapInternalId, members: userId })
+    .select("_id ownerId")
+    .lean<{ _id: mongoose.Types.ObjectId; ownerId: { toString(): string } } | null>();
+};
+
+// A map the caller is a member of, by its public id, plus the internal ids
+// of the nodes hidden from them (none for the owner) — what every read of a
+// map's nodes starts with. null when the map is missing or not theirs.
+const memberMapWithHiddenDao = async (publicMapId: string, userId: string) => {
+  const map = await Map.findOne({ mapId: publicMapId, members: userId })
+    .select("_id ownerId")
+    .lean<{ _id: mongoose.Types.ObjectId; ownerId: { toString(): string } } | null>();
+  if (!map) return null;
+  const hiddenIds =
+    map.ownerId.toString() === userId.toString() ? [] : [...(await getHiddenNodesDao(map._id)).ids];
+  return { map, hiddenIds };
 };
 
 // Realtime broadcasts are addressed by the map's *public* id (Socket.IO
@@ -128,13 +148,11 @@ export const findPublicMapIdsDao = async (
 };
 
 export const getNodesByMapDao = async (publicMapId: string, userId: string) => {
-  // Only members of the map may list its nodes; all members see all nodes.
-  const map = await Map.findOne({ mapId: publicMapId, members: userId });
-  if (!map) return null;
-
-  // An invited member does not get the branches the owner has hidden.
-  const hiddenIds =
-    map.ownerId.toString() === userId.toString() ? [] : [...(await getHiddenNodesDao(map._id)).ids];
+  // Only members of the map may list its nodes; an invited member does not
+  // get the branches the owner has hidden.
+  const found = await memberMapWithHiddenDao(publicMapId, userId);
+  if (!found) return null;
+  const { map, hiddenIds } = found;
 
   // parentId/targetNodeId/protectsNodeId/packedIntoNodeId are all internal
   // ObjectId refs — populated with the same public-id projection Edge uses
@@ -147,9 +165,8 @@ export const getNodesByMapDao = async (publicMapId: string, userId: string) => {
   // through NODE_POPULATE, but silently absent again the moment the page
   // reloaded and refetched through this query instead) — breaking
   // protection's shield rendering/positioning and packing's own hidden-node
-  // filter for anyone who wasn't looking at a still-live tab. Keep this in
-  // sync with NODE_POPULATE by hand; the two aren't shared code since this
-  // one is scoped to a whole map's nodes rather than one at a time.
+  // filter for anyone who wasn't looking at a still-live tab. Both lists now
+  // come from dao/nodeRefs.ts, so they can't fall out of step again.
   // .select("-text -images"): a node's own `text` (and its pictures, which
   // are far bigger still) are the fields this list deliberately leaves out — the frontend shows almost none of it up front
   // (captions are hidden by default, see NodeCard's showCaption), so sending
@@ -171,14 +188,11 @@ export const getNodesByMapDao = async (publicMapId: string, userId: string) => {
   // userId (a User ref) is left as-is: User's own toJSON only strips __v,
   // not _id, so its populated shape here already matches that (select
   // "username" alone still includes _id by default, same as before).
-  return await Node.find({ mapId: map._id, _id: { $nin: hiddenIds } })
+  let query = Node.find({ mapId: map._id, _id: { $nin: hiddenIds } })
     .select("-text -images -_id -__v")
-    .populate("userId", "username")
-    .populate("parentId", "-_id nodeId text type")
-    .populate("targetNodeId", "-_id nodeId text type")
-    .populate("protectsNodeId", "-_id nodeId text type")
-    .populate("packedIntoNodeId", "-_id nodeId text type")
-    .lean();
+    .populate("userId", "username");
+  for (const path of NODE_REF_FIELDS) query = query.populate(path, `-_id ${NODE_REF_SELECT}`);
+  return await query.lean();
 };
 
 // Bulk, on-demand fetch of just the `text` field for a set of nodes on one
@@ -193,11 +207,9 @@ export const getNodesTextDao = async (
   userId: string,
   nodeIds: string[],
 ): Promise<Record<string, string> | null> => {
-  const map = await Map.findOne({ mapId: publicMapId, members: userId });
-  if (!map) return null;
-
-  const hiddenIds =
-    map.ownerId.toString() === userId.toString() ? [] : [...(await getHiddenNodesDao(map._id)).ids];
+  const found = await memberMapWithHiddenDao(publicMapId, userId);
+  if (!found) return null;
+  const { map, hiddenIds } = found;
 
   const rows = await Node.find(
     { mapId: map._id, nodeId: { $in: nodeIds }, _id: { $nin: hiddenIds } },
@@ -263,7 +275,7 @@ export const updateMapDao = async (
   },
 ) => {
   return await Map.findOneAndUpdate(
-    { mapId: publicMapId, $or: [{ ownerId: userId }] },
+    { mapId: publicMapId, ownerId: userId },
     { $set: updates },
     { new: true, runValidators: true },
   );
@@ -302,17 +314,21 @@ export const adminDeleteMapDao = async (publicMapId: string) => {
   return await deleteMapCascadeDao(map);
 };
 
-// Everything scoped to the map's internal _id, then the map itself — edges
-// first, since they reference nodes that are about to disappear too.
+// Everything scoped to the map's own id, then the map itself. Each delete
+// matches by the map alone, not by another collection's rows, so they don't
+// depend on one another and all go out at once; the map goes last, so a
+// failure part-way still leaves it there to delete again.
 const deleteMapCascadeDao = async (map: { _id: mongoose.Types.ObjectId; mapId: string }) => {
-  await Edge.deleteMany({ mapId: map._id });
-  await Line.deleteMany({ mapId: map._id });
-  await Node.deleteMany({ mapId: map._id });
-  await NodeRevision.deleteMany({ mapId: map._id });
-  await Attack.deleteMany({ mapId: map._id });
-  await deleteImagesByMapDao(map._id);
-  await removeMapFromAllFoldersDao(map.mapId);
-  await removeMapViewStatesDao(map.mapId);
+  await Promise.all([
+    Edge.deleteMany({ mapId: map._id }),
+    Line.deleteMany({ mapId: map._id }),
+    Node.deleteMany({ mapId: map._id }),
+    NodeRevision.deleteMany({ mapId: map._id }),
+    Attack.deleteMany({ mapId: map._id }),
+    deleteImagesByMapDao(map._id),
+    removeMapFromAllFoldersDao(map.mapId),
+    removeMapViewStatesDao(map.mapId),
+  ]);
   return await Map.findByIdAndDelete(map._id);
 };
 
