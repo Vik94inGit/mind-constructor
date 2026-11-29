@@ -24,7 +24,8 @@ interface Props {
   x: number;
   y: number;
   /**
-   * Owner sees Create/Edit/Change type/Choose/Delete. canAttack already folds
+   * Anyone sees Open and Select; the owner also sees Create/Edit/Change
+   * type/Cut/Delete, and the rest under More (docs/gestures/node-menu-crud.md). canAttack already folds
    * ownership in on its own (see MapPage's canAttackNode, which mirrors
    * attackAbl.ts's own-node rule — an attack always lands on your own node) —
    * so isOwner and canAttack are true together on your own node, showing
@@ -35,9 +36,13 @@ interface Props {
   /** The node's own current type — used to highlight it in the Change type submenu. */
   nodeType: NodeType;
   onCreate: () => void;
-  /** Selects the node, which opens the full node panel — distinct from the
-   *  canvas's own inline editor (double-click), which stays untouched. */
+  /** Opens the node's panel on Info — for anyone, owner or not (Read). */
+  onOpen: () => void;
+  /** Owner only: opens the full node panel — distinct from the canvas's own
+   *  inline editor (double-click), which stays untouched. */
   onEdit: () => void;
+  /** Select mode with this node alone picked — for anyone. */
+  onSelect: () => void;
   onChangeType: (type: NodeType) => void;
   onDelete: () => void;
   /** Owner only: copies the node with its whole branch, then removes it (docs/gestures/cut-nodes.md). */
@@ -98,7 +103,9 @@ export function NodeContextMenu({
   canAttack,
   nodeType,
   onCreate,
+  onOpen,
   onEdit,
+  onSelect,
   onChangeType,
   onDelete,
   onCut,
@@ -125,39 +132,47 @@ export function NodeContextMenu({
   // A one-level drill-down (root actions <-> the type list) instead of a
   // native-style flyout submenu — simpler to keep on-screen at every click
   // position, and this menu only ever needs the one extra level.
-  const [mode, setMode] = useState<"root" | "type" | "links" | "zones" | "feeling">("root");
+  const [mode, setMode] = useState<"root" | "more" | "type" | "links" | "zones" | "feeling">("root");
+
+  // The node's own actions (create, open, change, select, cut, delete) stay on
+  // the first level; everything else waits under "More ›"
+  // (docs/gestures/node-menu-crud.md). Each submenu's Back goes to the level
+  // it was opened from.
+  const parentOf = (m: typeof mode): typeof mode => (m === "type" || m === "more" ? "root" : "more");
 
   useDismiss(ref, onClose, {
     // Escape backs out of a submenu first, same as most drill-down menus;
-    // only a second Escape (or a press outside) actually closes.
-    onEscape: () => (mode !== "root" ? setMode("root") : onClose()),
+    // only Escape on the first level (or a press outside) actually closes.
+    onEscape: () => (mode !== "root" ? setMode(parentOf(mode)) : onClose()),
   });
 
-  // Keep the menu on-screen even when the click was near an edge. Owner
-  // actions (5 items: Create/Edit/Change type/Choose/Delete) and Attack (1
-  // item) aren't mutually exclusive any more — canAttack can be true right
-  // alongside isOwner in discussion mode (see the Props comment above) — so
-  // the height accounts for whichever combination of the two is actually
-  // about to render, and the type-list mode (a back row + one row per
-  // NodeType) sizes itself independently.
-  // Wider in type mode — some locales' longer type names (e.g. Czech
-  // "Problematická varianta") wrap inside the root menu's normal 168px.
-  const MENU_W = mode === "type" || mode === "feeling" ? 220 : mode === "links" || mode === "zones" ? 260 : 168;
-  const ITEM_H = 34;
-  const puzzleItemCount = !puzzle ? 0 : puzzle.detached ? 1 : puzzle.assembled ? 2 : 0;
   const showLinks = isOwner && links.length > 0;
-  const rootItemCount =
-    (isOwner ? 5 + (onCut ? 1 : 0) + (onSplit ? 1 : 0) + (onToggleBlockLock ? 1 : 0) + puzzleItemCount + (showLinks ? 1 : 0) : 0) +
-    (zoneLayout ? 1 : 0) +
+  const puzzleItemCount = !puzzle ? 0 : puzzle.detached ? 1 : puzzle.assembled ? 2 : 0;
+  const moreItemCount =
+    (isOwner ? 1 + (onSplit ? 1 : 0) + (showLinks ? 1 : 0) + (onToggleBlockLock ? 1 : 0) + puzzleItemCount : 0) +
     (feeling ? 1 : 0) +
+    (zoneLayout ? 1 : 0) +
     (onPasteNodes && pasteCount > 0 ? 1 : 0) +
     (onPasteText ? 1 : 0) +
-    (onExtractText ? 1 : 0) +
+    (onExtractText ? 1 : 0);
+  const rootItemCount =
+    1 + // Open
+    1 + // Select
+    (isOwner ? 4 + (onCut ? 1 : 0) : 0) + // Create branch, Edit, Change type, Delete (+ Cut)
+    (moreItemCount > 0 ? 1 : 0) +
     (canAttack ? 1 : 0);
+
+  // Keep the menu on-screen even when the click was near an edge. Wider in
+  // type mode — some locales' longer type names (e.g. Czech "Problematická
+  // varianta") wrap inside the root menu's normal 168px.
+  const MENU_W = mode === "type" || mode === "feeling" ? 220 : mode === "links" || mode === "zones" ? 260 : 180;
+  const ITEM_H = 34;
   const linkItemCount = links.length + (onRemoveAllLinks && links.length > 1 ? 1 : 0);
   const itemCount =
     mode === "type"
       ? NODE_TYPES.length + 1
+      : mode === "more"
+        ? moreItemCount + 1
       : mode === "feeling"
         ? FEELINGS.length + 2
       : mode === "links"
@@ -172,6 +187,16 @@ export function NodeContextMenu({
   const item = "block w-full cursor-pointer rounded-[6px] px-[0.6rem] py-[0.45rem] text-left text-[0.85rem] text-ink hover:bg-surface-2";
   const itemDanger = "block w-full cursor-pointer rounded-[6px] px-[0.6rem] py-[0.45rem] text-left text-[0.85rem] text-danger hover:bg-surface-2";
   const itemActive = "block w-full cursor-pointer rounded-[6px] px-[0.6rem] py-[0.45rem] text-left text-[0.85rem] font-semibold text-accent bg-surface-2";
+  const back = (
+    <button className={item} onClick={() => setMode(parentOf(mode))}>
+      ‹ {t.ui.contextMenu.back}
+    </button>
+  );
+  /** A row that does its thing and closes the menu. */
+  const act = (fn: () => void) => () => {
+    fn();
+    onClose();
+  };
 
   return (
     <div
@@ -182,28 +207,61 @@ export function NodeContextMenu({
       style={{ left, top, maxHeight: window.innerHeight - top - 8 }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {mode === "root" && isOwner && (
+      {mode === "root" && (
         <>
-          <button className={item} onClick={onCreate}>
-            {t.ui.contextMenu.createBranch}
+          {isOwner && (
+            <button className={item} onClick={onCreate}>
+              {t.ui.contextMenu.createBranch}
+            </button>
+          )}
+          <button className={item} onClick={onOpen}>
+            {t.ui.contextMenu.open}
           </button>
-          <button className={item} onClick={onEdit}>
-            {t.ui.contextMenu.edit}
+          {isOwner && (
+            <>
+              <button className={item} onClick={onEdit}>
+                {t.ui.contextMenu.edit}
+              </button>
+              <button className={item} onClick={() => setMode("type")}>
+                {t.ui.contextMenu.changeType} ›
+              </button>
+            </>
+          )}
+          <button className={item} onClick={onSelect}>
+            {t.ui.contextMenu.select}
           </button>
-          <button className={item} onClick={() => setMode("type")}>
-            {t.ui.contextMenu.changeType} ›
-          </button>
-          <button className={item} onClick={onChoose}>
-            {t.ui.contextMenu.choose}
-          </button>
-          {onSplit && (
-            <button
-              className={item}
-              onClick={() => {
-                onSplit();
-                onClose();
-              }}
-            >
+          {isOwner && onCut && (
+            <button className={item} onClick={onCut}>
+              {t.ui.clipboard.cut}
+            </button>
+          )}
+          {isOwner && (
+            <button className={itemDanger} onClick={onDelete}>
+              {t.ui.contextMenu.delete}
+            </button>
+          )}
+          {moreItemCount > 0 && (
+            <button className={item} onClick={() => setMode("more")}>
+              {t.ui.contextMenu.more} ›
+            </button>
+          )}
+          {canAttack && (
+            <button className={itemDanger} onClick={onAttack}>
+              {t.ui.contextMenu.attack}
+            </button>
+          )}
+        </>
+      )}
+      {mode === "more" && (
+        <>
+          {back}
+          {isOwner && (
+            <button className={item} onClick={onChoose}>
+              {t.ui.contextMenu.choose}
+            </button>
+          )}
+          {isOwner && onSplit && (
+            <button className={item} onClick={act(onSplit)}>
               {t.ui.textNodes.splitEntry}
             </button>
           )}
@@ -212,136 +270,69 @@ export function NodeContextMenu({
               {t.ui.contextMenu.unlink} ›
             </button>
           )}
-          {onToggleBlockLock && (
-            <button
-              className={item}
-              onClick={() => {
-                onToggleBlockLock();
-                onClose();
-              }}
-            >
+          {isOwner && onToggleBlockLock && (
+            <button className={item} onClick={act(onToggleBlockLock)}>
               {blockLocked ? `🔓 ${t.ui.display.unlockBlock}` : `🔒 ${t.ui.display.lockBlock}`}
             </button>
           )}
-          {puzzle?.detached && (
-            <button
-              className={item}
-              onClick={() => {
-                puzzle.onAttach();
-                onClose();
-              }}
-            >
+          {isOwner && puzzle?.detached && (
+            <button className={item} onClick={act(puzzle.onAttach)}>
               🧩 {t.ui.display.attachPiece}
             </button>
           )}
-          {puzzle && !puzzle.detached && puzzle.assembled && (
+          {isOwner && puzzle && !puzzle.detached && puzzle.assembled && (
             <>
-              <button
-                className={item}
-                onClick={() => {
-                  puzzle.onDetach();
-                  onClose();
-                }}
-              >
+              <button className={item} onClick={act(puzzle.onDetach)}>
                 ✂️ {t.ui.display.detachPiece}
               </button>
-              <button
-                className={item}
-                onClick={() => {
-                  puzzle.onTakeApart();
-                  onClose();
-                }}
-              >
+              <button className={item} onClick={act(puzzle.onTakeApart)}>
                 🧱 {t.ui.display.takePuzzleApart}
               </button>
             </>
           )}
-          {onCut && (
-            <button className={item} onClick={onCut}>
-              {t.ui.clipboard.cut}
+          {feeling && (
+            <button className={item} onClick={() => setMode("feeling")}>
+              {feeling.value ? `${FEELING_EMOJI[feeling.value]} ` : ""}
+              {t.ui.feelings.label} ›
             </button>
           )}
-          <button className={itemDanger} onClick={onDelete}>
-            {t.ui.contextMenu.delete}
-          </button>
+          {zoneLayout && (
+            <button className={item} onClick={() => setMode("zones")}>
+              {t.ui.contextMenu.zones} ›
+            </button>
+          )}
+          {onPasteNodes && pasteCount > 0 && (
+            <button className={item} onClick={act(onPasteNodes)}>
+              {t.ui.clipboard.pasteHere(pasteCount)}
+            </button>
+          )}
+          {onPasteText && (
+            <button className={item} onClick={act(onPasteText)}>
+              {t.ui.clipboard.pasteText}
+            </button>
+          )}
+          {onExtractText && (
+            <button className={item} title={t.ui.node.extractTextTitle} onClick={act(onExtractText)}>
+              {t.ui.node.extractText}
+            </button>
+          )}
         </>
-      )}
-      {mode === "root" && feeling && (
-        <button className={item} onClick={() => setMode("feeling")}>
-          {feeling.value ? `${FEELING_EMOJI[feeling.value]} ` : ""}
-          {t.ui.feelings.label} ›
-        </button>
-      )}
-      {mode === "root" && zoneLayout && (
-        <button className={item} onClick={() => setMode("zones")}>
-          {t.ui.contextMenu.zones} ›
-        </button>
-      )}
-      {mode === "root" && onPasteNodes && pasteCount > 0 && (
-        <button
-          className={item}
-          onClick={() => {
-            onPasteNodes();
-            onClose();
-          }}
-        >
-          {t.ui.clipboard.pasteHere(pasteCount)}
-        </button>
-      )}
-      {mode === "root" && onPasteText && (
-        <button
-          className={item}
-          onClick={() => {
-            onPasteText();
-            onClose();
-          }}
-        >
-          {t.ui.clipboard.pasteText}
-        </button>
-      )}
-      {mode === "root" && onExtractText && (
-        <button
-          className={item}
-          title={t.ui.node.extractTextTitle}
-          onClick={() => {
-            onExtractText();
-            onClose();
-          }}
-        >
-          {t.ui.node.extractText}
-        </button>
-      )}
-      {mode === "root" && canAttack && (
-        <button className={itemDanger} onClick={onAttack}>
-          {t.ui.contextMenu.attack}
-        </button>
       )}
       {mode === "links" && (
         <>
-          <button className={item} onClick={() => setMode("root")}>
-            ‹ {t.ui.contextMenu.back}
-          </button>
+          {back}
           {links.map((l) => (
             <button
               key={l.key}
               className={`${item} truncate`}
               title={l.label}
-              onClick={() => {
-                l.onRemove();
-                onClose();
-              }}
+              onClick={act(l.onRemove)}
             >
               ✂️ {l.label}
             </button>
           ))}
           {onRemoveAllLinks && links.length > 1 && (
-            <button
-              className={itemDanger}
-              onClick={() => {
-                onRemoveAllLinks();
-                onClose();
-              }}
-            >
+            <button className={itemDanger} onClick={act(onRemoveAllLinks)}>
               {t.ui.contextMenu.unlinkAll}
             </button>
           )}
@@ -349,9 +340,7 @@ export function NodeContextMenu({
       )}
       {mode === "zones" && zoneLayout && (
         <>
-          <button className={item} onClick={() => setMode("root")}>
-            ‹ {t.ui.contextMenu.back}
-          </button>
+          {back}
           {/* The same body as the zone's own right-click / long-press menu. */}
           <ZoneMenuBody
             idPrefix="node-menu-zone"
@@ -364,30 +353,19 @@ export function NodeContextMenu({
       )}
       {mode === "feeling" && feeling && (
         <>
-          <button className={item} onClick={() => setMode("root")}>
-            ‹ {t.ui.contextMenu.back}
-          </button>
+          {back}
           {FEELINGS.map((f) => (
             <button
               key={f}
               className={f === feeling.value ? itemActive : item}
               aria-pressed={f === feeling.value}
-              onClick={() => {
-                feeling.onPick(f === feeling.value ? null : f);
-                onClose();
-              }}
+              onClick={act(() => feeling.onPick(f === feeling.value ? null : f))}
             >
               <span aria-hidden="true">{FEELING_EMOJI[f]}</span> {t.ui.feelings.names[f]}
             </button>
           ))}
           {feeling.value && (
-            <button
-              className={item}
-              onClick={() => {
-                feeling.onPick(null);
-                onClose();
-              }}
-            >
+            <button className={item} onClick={act(() => feeling.onPick(null))}>
               {t.ui.feelings.none}
             </button>
           )}
@@ -395,17 +373,14 @@ export function NodeContextMenu({
       )}
       {mode === "type" && (
         <>
-          <button className={item} onClick={() => setMode("root")}>
-            ‹ {t.ui.contextMenu.back}
-          </button>
+          {back}
           {NODE_TYPES.map((ty) => (
             <button
               key={ty}
               className={ty === nodeType ? itemActive : item}
-              onClick={() => {
+              onClick={act(() => {
                 if (ty !== nodeType) onChangeType(ty);
-                onClose();
-              }}
+              })}
             >
               {t.ui.types[ty]}
             </button>

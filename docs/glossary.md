@@ -30,6 +30,7 @@ Each concept belongs to exactly one kind, and each kind has one place and one wa
 | A note that lands there | Quick note | Rychlá poznámka | Швидка нотатка | Быстрая заметка | |
 | A node's settings tab (type, looks, order) and the menu item that opens it | Modify / Change | Upravit | Змінити | Изменить | (not for the text) |
 | Writing a node's text | Edit text | Upravit text | Редагувати текст | Редактировать текст | Change, Modify |
+| Picking nodes to act on them together (Select mode, the node menu's row) | Select / Select with branch | Vybrat / Vybrat s větví | Вибрати / Вибрати з гілкою | Выбрать / Выбрать с веткой | choose |
 | Hanging a node from another | Move under… / Change parent | Přesunout pod… / Změnit rodiče | Перемістити під… / Змінити батьківський | Переместить под… / Сменить родителя | Change (alone) |
 | The panel tab of a node's parent, children, links (and attacks in a Discussion map) | Connections | Spojení | Зв’язки | Связи | History |
 | The edits and deletions kept in a Discussion map | Discussion history | Historie diskuse | Історія дискусії | История дискуссии | |

@@ -36,12 +36,13 @@ export function useChooseMode({
   }
 
   // Enters choose mode with `nodeId` already chosen — from a node's own
-  // "Choose…" (its panel or right-click menu). Drops the single selection: the
+  // "Choose…" (its panel or right-click menu), its branch with it; or from the
+  // node menu's "Select", the node alone. Drops the single selection: the
   // group bar takes over the bottom sheet, and NodePanel can't share it.
-  function startChooseFrom(nodeId: string) {
+  function startChooseFrom(nodeId: string, withBranch = true) {
     setSelectedId(null);
     dispatchMode({ type: "chooseStart" });
-    setMultiSelectIds(new Set([nodeId, ...branchIds(nodeId)]));
+    setMultiSelectIds(new Set([nodeId, ...(withBranch ? branchIds(nodeId) : [])]));
   }
 
   // Leaves choose mode and drops the whole group selection — shared by the

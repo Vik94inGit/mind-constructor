@@ -1021,11 +1021,13 @@ export function MapPage() {
       linkSnappedPieces(node, snap);
     },
     clusterFor: puzzleClusterFor,
-    // Holding one of your puzzle cards opens its menu (lock, detach…) — the
-    // touch counterpart of right-clicking it.
+    // Holding a node opens its menu — the touch counterpart of
+    // right-clicking it (docs/gestures/node-menu-crud.md). Its Select row is
+    // what adds it to a group now.
     onHold: (node, clientX, clientY) => {
-      if (!isOwnNode(node) || !drawnAsCard(node)) return false;
       suppressNextClick.current = true;
+      if (node.nodeId !== selectedId) setPanelHiddenFor(node.nodeId);
+      keepPanelOpenFor(node.nodeId);
       setSelectedId(node.nodeId);
       openMenu({ kind: "node", node, x: clientX, y: clientY });
       return true;
@@ -1606,17 +1608,12 @@ export function MapPage() {
     setSelectedId,
   });
 
-  // Right-click on a node: CUD + Link for your own nodes, plus Attack for any
-  // node (see canAttackNode).
+  // Right-click on a node: its own menu — Open and Select for anyone, create,
+  // change, cut and delete for your own nodes, Attack where it may land (see
+  // canAttackNode). docs/gestures/node-menu-crud.md.
   function handleNodeContextMenu(node: NodeDoc, e: ReactMouseEvent) {
-    const own = isOwnNode(node);
-    // The menu picks the node without opening its panel; the menu's Edit
-    // opens it (and a node with no menu just opens).
-    if (!own && !canAttackNode(node)) {
-      closeMenu();
-      setSelectedId(node.nodeId);
-      return;
-    }
+    // The menu picks the node without opening its panel; the menu's Open
+    // opens it.
     if (node.nodeId !== selectedId) setPanelHiddenFor(node.nodeId);
     keepPanelOpenFor(node.nodeId);
     setSelectedId(node.nodeId);
@@ -2942,7 +2939,16 @@ export function MapPage() {
             closeMenu();
             startBranchOf(anchor);
           }}
+          onOpen={() => openNode(nodeMenu.node)}
           onEdit={() => openNode(nodeMenu.node)}
+          onSelect={() => {
+            const node = nodeMenu.node;
+            closeMenu();
+            if (drawMode) toggleDrawMode();
+            setMoveMode(false);
+            setPendingCreate(null);
+            startChooseFrom(node.nodeId, false);
+          }}
           onChangeType={(type) => handleChangeNodeType(nodeMenu.node, type)}
           onDelete={() => {
             const node = nodeMenu.node;

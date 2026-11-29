@@ -32,6 +32,13 @@ describe("useChooseMode", () => {
     expect(params.setMultiSelectIds).toHaveBeenCalledWith(new Set(["root", "a"]));
   });
 
+  it("starts with the node alone chosen, from the node menu's Select", () => {
+    const { result, params } = setup();
+    act(() => result.current.startChooseFrom("root", false));
+    expect(params.dispatchMode).toHaveBeenCalledWith({ type: "chooseStart" });
+    expect(params.setMultiSelectIds).toHaveBeenCalledWith(new Set(["root"]));
+  });
+
   it("links two or more chosen nodes, and then stops choosing", () => {
     const one = setup(new Set(["a"]));
     act(() => one.result.current.linkSelection());

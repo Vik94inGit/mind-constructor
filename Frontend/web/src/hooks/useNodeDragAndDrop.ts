@@ -378,6 +378,41 @@ export function useNodeDragAndDrop({
     toggleIntoGroup(node, true);
   }
 
+  // A finger held still on a node that isn't going to drag (out of Move
+  // mode, held in place, or someone else's): on the lift, the hold opens the
+  // node's menu (onHold, docs/gestures/node-menu-crud.md). A pan or a second
+  // finger takes the touch back and cancels it.
+  function watchHold(node: NodeDoc, e: ReactPointerEvent) {
+    const touchStartX = e.clientX;
+    const touchStartY = e.clientY;
+    let heldLong = false;
+    let wandered = false;
+    const longPressTimer = setTimeout(() => {
+      heldLong = true;
+      navigator.vibrate?.(15); // subtle haptic confirmation; a silent no-op wherever unsupported
+    }, LONG_PRESS_MS);
+    function onIdleMove(ev: PointerEvent) {
+      if (Math.hypot(ev.clientX - touchStartX, ev.clientY - touchStartY) > TOUCH_DRAG_SLOP) {
+        wandered = true;
+        clearTimeout(longPressTimer);
+      }
+    }
+    function stopIdle() {
+      clearTimeout(longPressTimer);
+      window.removeEventListener("pointermove", onIdleMove);
+      window.removeEventListener("pointerup", onIdleUp);
+      window.removeEventListener("pointercancel", stopIdle);
+    }
+    function onIdleUp() {
+      stopIdle();
+      if (heldLong && !wandered) finishHold(node, touchStartX, touchStartY);
+    }
+    window.addEventListener("pointermove", onIdleMove);
+    window.addEventListener("pointerup", onIdleUp);
+    // The browser took the finger to pan the map: that is no hold.
+    window.addEventListener("pointercancel", stopIdle);
+  }
+
   function onNodePointerDown(node: NodeDoc, e: ReactPointerEvent) {
     if (packMode || drawMode) return;
     // Select mode never drags, except with ✥ pressed too: then a picked node
@@ -385,7 +420,10 @@ export function useNodeDragAndDrop({
     // that isn't picked still only takes the tap that picks it.
     const selectMove = chooseMode && moveMode && multiSelectIds.has(node.nodeId);
     if (chooseMode && !selectMove) return;
-    if (!isOwnNode(node)) return;
+    if (!isOwnNode(node)) {
+      if (e.pointerType === "touch") watchHold(node, e);
+      return;
+    }
 
     // Group drag: the pointer-downed node is itself a member of a 2+-node
     // multi-selection — dragging it moves the whole selection, every member
@@ -551,35 +589,7 @@ export function useNodeDragAndDrop({
       return !!n && held(n);
     });
     if (!canDrag || held(node) || clusterHeld) {
-      if (!touch) return;
-      const touchStartX = e.clientX;
-      const touchStartY = e.clientY;
-      let heldLong = false;
-      let wandered = false;
-      const longPressTimer = setTimeout(() => {
-        heldLong = true;
-        navigator.vibrate?.(15); // subtle haptic confirmation; a silent no-op wherever unsupported
-      }, LONG_PRESS_MS);
-      function onIdleMove(ev: PointerEvent) {
-        if (Math.hypot(ev.clientX - touchStartX, ev.clientY - touchStartY) > TOUCH_DRAG_SLOP) {
-          wandered = true;
-          clearTimeout(longPressTimer);
-        }
-      }
-      function stopIdle() {
-        clearTimeout(longPressTimer);
-        window.removeEventListener("pointermove", onIdleMove);
-        window.removeEventListener("pointerup", onIdleUp);
-        window.removeEventListener("pointercancel", stopIdle);
-      }
-      function onIdleUp() {
-        stopIdle();
-        if (heldLong && !wandered) finishHold(node, touchStartX, touchStartY);
-      }
-      window.addEventListener("pointermove", onIdleMove);
-      window.addEventListener("pointerup", onIdleUp);
-      // The browser took the finger to pan the map: that is no hold.
-      window.addEventListener("pointercancel", stopIdle);
+      if (touch) watchHold(node, e);
       return;
     }
 
