@@ -613,6 +613,12 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   if it has one. A slide's text is sized to its length so it fits on the screen: a long thought gets
   smaller and reads left-aligned, and the *Under …* line shows two lines of the parent (`slideHeadSize`). The canvas under
   the slides stays as it was, so *Exit* lands back on exactly the view the presentation started from.
+  If nodes were added or deleted while presenting (by the presenter or by anyone live), *Exit* then tells
+  it on the canvas: the camera glides to each change in turn, a deleted node pops where it stood and a new
+  one grows in where it now sits, all of them in the order the nodes were made; past ten
+  changes the rest play together without the camera travelling, and a press on the canvas shows them all
+  at once. *Show on map* skips this and goes straight to its node, and reduced motion turns it off
+  (`src/utils/presentationEdits.ts`, `src/hooks/usePresentationReplay.ts`).
   Type chips under the header (*All*, then one per type the map has, with its count) narrow the slides
   and the summary to the picked types. The **Summary** tab gathers the map up instead of stepping
   through it (`src/utils/mapSummary.ts`, `src/map/PresentationSummary.tsx`): a map without a template
