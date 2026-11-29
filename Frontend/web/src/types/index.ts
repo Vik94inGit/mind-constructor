@@ -297,11 +297,11 @@ export interface NodeDoc {
   cardFont?: number | null;
   /** A card's outline (Node.cardShape) — null / absent: rounded. */
   cardShape?: CardShape | null;
-  /** The node's own emoji stays face up and never turns over (Node.emojiStill). */
+  /** Ignored now: a node's own emoji always stays face up and never turns over (Node.emojiStill). */
   emojiStill?: boolean;
   /** Set by the map owner on the root of a branch hidden from invited members — see Node.hiddenFromMembers on the backend. */
   hiddenFromMembers?: boolean;
-  /** Optional emoji — the node's icon flips between it and the type's symbol. See Backend's Node.emoji. "" / absent = none. */
+  /** Optional emoji — replaces the node's icon outright, never flipping to the type's symbol. See Backend's Node.emoji. "" / absent = none. */
   emoji?: string;
   /** A small square thumbnail drawn as the node's icon (Node.iconImage); "" or absent means none. */
   iconImage?: string;

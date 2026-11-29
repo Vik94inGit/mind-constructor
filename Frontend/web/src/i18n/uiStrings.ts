@@ -775,9 +775,6 @@ export interface UiStrings {
     typeEmojiHint: string;
     typeSymbol: string;
     typeEmojiReset: string;
-    /** Node.emojiStill, in the Modify tab. */
-    still: string;
-    stillHint: string;
     /** Above the emoji ghost ring (map/QuickAddGhosts.tsx). */
     ringPrompt: string;
     /** The ring's "no emoji" ghost. */
@@ -1751,8 +1748,6 @@ const en: UiStrings = {
     typeEmojiHint: "A node without its own emoji shows its type's symbol, or the emoji you pick here",
     typeSymbol: "Its own symbol",
     typeEmojiReset: "Default",
-    still: "Keep this emoji still",
-    stillHint: "It stays face up and never turns over to the type",
     ringPrompt: "How does it feel?",
     skip: "No emoji",
     feelings: ["Happy", "Excited", "Calm", "Thoughtful", "Confused", "Worried", "Sad", "Angry"],

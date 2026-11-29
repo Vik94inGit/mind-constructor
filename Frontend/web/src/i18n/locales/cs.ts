@@ -1075,8 +1075,6 @@ const ui: UiStrings = {
     typeEmojiHint: "Uzel bez vlastního emoji ukáže symbol svého typu, nebo emoji, které tu vyberete",
     typeSymbol: "Vlastní symbol",
     typeEmojiReset: "Výchozí",
-    still: "Pevné emoji",
-    stillHint: "Zůstane navrchu a nikdy se neotočí na typ",
     ringPrompt: "Jak se u toho cítíte?",
     skip: "Bez emoji",
     feelings: ["Radost", "Nadšení", "Klid", "Zamyšlení", "Zmatek", "Obava", "Smutek", "Vztek"],
