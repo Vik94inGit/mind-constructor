@@ -1,5 +1,6 @@
 import type { NodeDoc } from "../types";
 import { nodeRefId } from "./nodeType";
+import { childIdsByParent } from "./mapGraph";
 
 // Auto-pack: a parent tucks its whole branch in, so the map can be read at a
 // glance without its details. Only a way of looking (nothing is changed on
@@ -30,17 +31,13 @@ export function saveFolded(mapId: string | undefined, folded: FoldedParents): vo
   }
 }
 
+// A parent counts only when it is in the list and isn't the node itself.
 function childrenByParent(nodes: NodeDoc[]): Map<string, string[]> {
   const ids = new Set(nodes.map((n) => n.nodeId));
-  const out = new Map<string, string[]>();
-  for (const n of nodes) {
+  return childIdsByParent(nodes, (n) => {
     const parent = nodeRefId(n.parentId);
-    if (!parent || parent === n.nodeId || !ids.has(parent)) continue;
-    const list = out.get(parent) ?? [];
-    list.push(n.nodeId);
-    out.set(parent, list);
-  }
-  return out;
+    return parent && parent !== n.nodeId && ids.has(parent) ? parent : null;
+  });
 }
 
 /** The nodes that have a branch to pack. */

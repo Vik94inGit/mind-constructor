@@ -2,6 +2,7 @@ import { avoidOverlap, footprintObstacles, getZoneReach, NODE_FOOTPRINT } from "
 import type { ViewportBounds } from "./canvasLayout";
 import { MIN_NODE_GAP } from "./zoneRules";
 import { zoneParentId } from "./nodeType";
+import { childrenByParent } from "./mapGraph";
 import { MAGNET_PULL_FACTOR } from "./parentMagnet";
 import type { NodeDoc } from "../types";
 
@@ -90,13 +91,7 @@ export function magnetLayout(
 ): Map<string, Pt> {
   const parent = positions.get(parentId);
   if (!parent) return new Map();
-  const childrenOf = new Map<string, NodeDoc[]>();
-  for (const n of nodes) {
-    const p = zoneParentId(n);
-    if (!p || n.isWeapon) continue;
-    if (!childrenOf.has(p)) childrenOf.set(p, []);
-    childrenOf.get(p)!.push(n);
-  }
+  const childrenOf = childrenByParent(nodes, (n) => (n.isWeapon ? null : zoneParentId(n)));
   const movable = (n: NodeDoc) => canMove(n) && positions.has(n.nodeId);
   const children = (childrenOf.get(parentId) ?? []).filter(movable);
   if (children.length === 0) return new Map();

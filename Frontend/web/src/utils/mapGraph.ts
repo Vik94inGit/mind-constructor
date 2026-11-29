@@ -6,6 +6,36 @@ import type { NodeDoc, NodeType } from "../types";
 
 type Pt = { x: number; y: number };
 
+/** Which node `n` hangs from, or null/undefined to leave it out. */
+export type ParentOf = (n: NodeDoc) => string | null | undefined;
+
+const plainParent: ParentOf = (n) => nodeRefId(n.parentId);
+
+/**
+ * The children of every parent among `nodes`, in list order, where `parentOf`
+ * says which node each one hangs from (the plain parentId by default). A
+ * caller's own rule (zone parent, attacks left out, parent must be in the
+ * list, ...) goes in `parentOf` by returning null for a node to skip.
+ */
+export function childrenByParent(nodes: NodeDoc[], parentOf: ParentOf = plainParent): Map<string, NodeDoc[]> {
+  const out = new Map<string, NodeDoc[]>();
+  for (const n of nodes) {
+    const p = parentOf(n);
+    if (!p) continue;
+    const list = out.get(p);
+    if (list) list.push(n);
+    else out.set(p, [n]);
+  }
+  return out;
+}
+
+/** childrenByParent, as the children's ids. */
+export function childIdsByParent(nodes: NodeDoc[], parentOf: ParentOf = plainParent): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const [p, kids] of childrenByParent(nodes, parentOf)) out.set(p, kids.map((k) => k.nodeId));
+  return out;
+}
+
 // A Problem-type node's own child counts as "addressing" it (see
 // computeUnsolvedProblemIds below) only if it's one of these — a plain
 // Problem or Fail child piled on top doesn't count as a proposal.
@@ -69,12 +99,8 @@ export function computeAttackPairIds(selectedId: string | null, nodes: NodeDoc[]
  * it out). The realm walls and the siege's holds walk the tree this way, each
  * with its own idea of a parent.
  */
-export function treeFrom(rootId: string, nodes: NodeDoc[], parentOf: (n: NodeDoc) => string | null | undefined): NodeDoc[] {
-  const children = new Map<string, NodeDoc[]>();
-  for (const n of nodes) {
-    const p = parentOf(n);
-    if (p) children.set(p, [...(children.get(p) ?? []), n]);
-  }
+export function treeFrom(rootId: string, nodes: NodeDoc[], parentOf: ParentOf): NodeDoc[] {
+  const children = childrenByParent(nodes, parentOf);
   const root = nodes.find((n) => n.nodeId === rootId);
   if (!root) return [];
   const out = [root];
@@ -96,16 +122,13 @@ export function treeFrom(rootId: string, nodes: NodeDoc[], parentOf: (n: NodeDoc
 // root's direct children, not deeper descendants.
 export function collectDescendants(rootIds: Set<string>, pool: NodeDoc[]): Set<string> {
   const result = new Set(rootIds);
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const n of pool) {
-      if (result.has(n.nodeId)) continue;
-      const parentId = nodeRefId(n.parentId);
-      if (parentId && result.has(parentId)) {
-        result.add(n.nodeId);
-        grew = true;
-      }
+  const children = childrenByParent(pool);
+  const queue = [...rootIds];
+  while (queue.length > 0) {
+    for (const child of children.get(queue.pop()!) ?? []) {
+      if (result.has(child.nodeId)) continue;
+      result.add(child.nodeId);
+      queue.push(child.nodeId);
     }
   }
   return result;
@@ -118,13 +141,7 @@ export function collectDescendants(rootIds: Set<string>, pool: NodeDoc[]): Set<s
 // would follow it, level by level from the top, which is also the order
 // "Number in order" numbers them in.
 export function collectBranchIds(rootId: string, pool: NodeDoc[], isOwn: (node: NodeDoc) => boolean): string[] {
-  const childrenOf = new Map<string, NodeDoc[]>();
-  for (const n of pool) {
-    const parent = nodeRefId(n.parentId);
-    if (!parent) continue;
-    if (!childrenOf.has(parent)) childrenOf.set(parent, []);
-    childrenOf.get(parent)!.push(n);
-  }
+  const childrenOf = childrenByParent(pool);
   const found: string[] = [];
   const seen = new Set<string>([rootId]);
   const queue = [rootId];

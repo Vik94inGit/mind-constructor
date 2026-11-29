@@ -10,6 +10,7 @@
 // kept per browser and in their view of the map on the server.
 import { computeSlideOrder } from "./presentation";
 import { nodeRefId } from "./nodeType";
+import { childrenByParent } from "./mapGraph";
 import type { NodeDoc, NodeType } from "../types";
 
 export const QUIZ_MARKS = ["notYet", "shaky", "know"] as const;
@@ -37,18 +38,15 @@ export const QUIZ_IN_PLACE_TYPES: ReadonlySet<NodeType> = new Set<NodeType>(["Qu
 
 /** The cards a map makes, in the order presentation mode shows its nodes. */
 export function quizCards(nodes: NodeDoc[]): QuizCard[] {
-  const answers = new Map<string, NodeDoc[]>();
   const byId = new Map(nodes.map((n) => [n.nodeId, n] as const));
   // Answers whose prompt was turned into a Question above them
   // (utils/promptQuestion.ts): that Question asks, they answer it.
   const answersPromptQuestion = new Set(nodes.filter((n) => isPromptQuestionAnswer(n, byId)).map((n) => n.nodeId));
-  for (const n of nodes) {
-    if (n.type !== QUIZ_ANSWER_TYPE && !answersPromptQuestion.has(n.nodeId)) continue;
+  const answers = childrenByParent(nodes, (n) => {
+    if (n.type !== QUIZ_ANSWER_TYPE && !answersPromptQuestion.has(n.nodeId)) return null;
     const parent = nodeRefId(n.parentId);
-    if (!parent || !byId.has(parent)) continue;
-    if (!answers.has(parent)) answers.set(parent, []);
-    answers.get(parent)!.push(n);
-  }
+    return parent && byId.has(parent) ? parent : null;
+  });
   const cards: QuizCard[] = [];
   const ordered = computeSlideOrder(nodes);
   const rank = new Map(ordered.map((n, i) => [n.nodeId, i] as const));

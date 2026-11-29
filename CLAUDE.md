@@ -109,6 +109,8 @@ npm run build        # tsc -b && vite build
 - Keep the frontend's mirrored rules (`utils/finish.ts`, `utils/nodeType.ts`) in step with the
   backend's (`finishAbl.ts`, `attackAbl.ts`) in the same change.
 - Pull logic out of `MapPage.tsx` into a hook or a pure util with tests rather than growing it.
+- A node's children by parent come from `childrenByParent` / `childIdsByParent` in `utils/mapGraph.ts`,
+  with the caller's own rule for which parent counts, rather than another hand-built map.
 - **Design before code for gestures.** Before building a new gesture on the map (a drag, hold, tap
   target, right-click, key or mode) or changing how one behaves, write a one-page sketch in
   `docs/gestures/<name>.md` from [docs/gestures/TEMPLATE.md](docs/gestures/TEMPLATE.md), check it

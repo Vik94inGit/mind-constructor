@@ -8,7 +8,7 @@ import type { Sentiment } from "./nodeType";
 import type { EdgeDoc, NodeDoc, NodeType } from "../types";
 import { zoneLayoutResolver } from "./zoneLayout";
 import type { ZoneLayouts } from "./zoneLayout";
-import { treeFrom } from "./mapGraph";
+import { childIdsByParent, treeFrom } from "./mapGraph";
 
 export const CANVAS_W = 2400;
 export const CANVAS_H = 1600;
@@ -701,18 +701,12 @@ export function computeNodeGroups(
   layouts: ZoneLayouts = {},
   cornerOrder?: Map<string, string[]>,
 ): NodeGroup[] {
-  const childrenByParent = new Map<string, string[]>();
   const byId = new Map(allNodes.map((n) => [n.nodeId, n]));
-  for (const n of visibleNodes) {
-    byId.set(n.nodeId, byId.get(n.nodeId) ?? n);
-    // An attack hangs from its target by parentId, but it isn't part of the
-    // target's castle: it stays outside, so it never joins or stretches that
-    // zone. Attacks dropped onto another attack make a zone of their own.
-    const parentId = zoneParentId(n);
-    if (!parentId) continue;
-    if (!childrenByParent.has(parentId)) childrenByParent.set(parentId, []);
-    childrenByParent.get(parentId)!.push(n.nodeId);
-  }
+  for (const n of visibleNodes) byId.set(n.nodeId, byId.get(n.nodeId) ?? n);
+  // An attack hangs from its target by parentId, but it isn't part of the
+  // target's castle: it stays outside, so it never joins or stretches that
+  // zone. Attacks dropped onto another attack make a zone of their own.
+  const childrenByParent = childIdsByParent(visibleNodes, zoneParentId);
   const parentOf = (id: string) => {
     const n = byId.get(id);
     return n ? nodeRefId(n.parentId) : null;
