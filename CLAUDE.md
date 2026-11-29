@@ -75,7 +75,7 @@ npm run build        # tsc -b && vite build
 - **`map/`** — canvas components: `NodeCard` (its badges and icon face in `nodeCard/`; drawn on the canvas through the memoized `CanvasNodeCard`, which takes one stable `actions` object from `hooks/useStableActions` so a drag or pan doesn't redraw every card), `StickerCard` (a node in the cards view, which draws no links and lays its cards close: `utils/cardPack.ts`, `hooks/useCardPacking.ts`; it keeps to what fits the screen, showing one numbered zone at a time when it can't: `utils/cardFit.ts`, `hooks/useCardFit.ts`), `ViewPrompt` (whole map, overview or cards, asked once the map has built itself up; the overview auto-packs parents, `utils/autoPack.ts`), `CanvasBackdrop` (zones, walls, realm
   border), `MiniMap` (with `AreaStrip` on top: a full map grows extra areas, one shown at a time, `utils/mapAreas.ts`, `hooks/useMapAreas.ts`), `ViewCorner` (eye menu, zoom, minimap in the bottom-right corner),
   `QuickAddGhosts` (type and emoji rings), `NodePanel` + `nodePanel/` tabs (Info, Modify, Attack,
-  Protect, Packed, History; pictures in `useNodeImages`), `SiegePanel` (the imitated opponent's turn), `HistoryPanel` (the map's
+  Protect, Packed, Connections; pictures in `useNodeImages`), `SiegePanel` (the imitated opponent's turn), `HistoryPanel` (the map's
   discussion history), `FinishedBanner`, `TimeLapseBar`, zone menus and style pickers.
 - **`utils/`** — pure logic, each with a `*.test.ts` beside it: `zoneRules.ts` (where a new node
   may go: no node inside a zone it doesn't belong to, zones never overlap, no wasted space; a node the
