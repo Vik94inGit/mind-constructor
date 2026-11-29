@@ -23,6 +23,8 @@ export interface ClipboardNode {
   y: number;
   /** `id` of this node's branch parent, when that parent was copied too; null otherwise. */
   parentId: string | null;
+  /** The node's branch parent on its own map when that parent wasn't copied — a cut pasted back in place hangs from it again. */
+  outsideParentId?: string;
   order?: number | null;
   symbolOverride?: SymbolOverride | null;
   sizeTier?: SizeTier | null;
@@ -50,6 +52,12 @@ export interface NodeClipboard {
   sourceMapId: string;
   nodes: ClipboardNode[];
   edges: ClipboardEdge[];
+  /**
+   * Set by Cut, until the first paste: the originals are gone, so pasting back
+   * into the map they came from puts them where they were rather than beside
+   * them (docs/gestures/cut-nodes.md).
+   */
+  cut?: boolean;
 }
 
 const STORAGE_KEY = "mc_node_clipboard";
@@ -98,11 +106,18 @@ export function buildNodeClipboard(
   textById: Record<string, string>,
   edges: EdgeDoc[],
   imagesById: Record<string, string[]> = {},
+  { includePacked = false }: { includePacked?: boolean } = {},
 ): NodeClipboard | null {
   const positions = computeBasePositions(allNodes);
   const wanted = pickIds ? new Set(pickIds) : null;
+  // A packed child is left out of a copy (its parent carries on fine without
+  // it), but a cut takes it along: its parent is about to go. It pastes unpacked.
   const picked = allNodes.filter(
-    (n) => !n.isWeapon && !n.isProtection && !n.packedIntoNodeId && (!wanted || wanted.has(n.nodeId)),
+    (n) =>
+      !n.isWeapon &&
+      !n.isProtection &&
+      (includePacked || !n.packedIntoNodeId) &&
+      (!wanted || wanted.has(n.nodeId)),
   );
   if (picked.length === 0) return null;
   const inSet = new Set(picked.map((n) => n.nodeId));
@@ -118,6 +133,7 @@ export function buildNodeClipboard(
       x: pos.x,
       y: pos.y,
       parentId: parent && inSet.has(parent) ? parent : null,
+      ...(parent && !inSet.has(parent) ? { outsideParentId: parent } : {}),
       order: n.order ?? null,
       symbolOverride: n.symbolOverride ?? null,
       sizeTier: n.sizeTier ?? null,

@@ -1782,6 +1782,9 @@ export function MapPage() {
   const {
     copySelection,
     copyWholeMap,
+    cutNodes,
+    cutBranch,
+    cutSelection,
     copySelectionAsText,
     openExportText,
     collectClusterSubtree,
@@ -1814,6 +1817,9 @@ export function MapPage() {
     bigNodeObstacles,
     viewportBounds,
     refreshInsights,
+    isOwnNode,
+    removeNodes: deleteNodes,
+    undoLast: () => void undoMove(),
     t,
   });
 
@@ -1950,6 +1956,7 @@ export function MapPage() {
     hasGroupSelection: multiSelectIds.size > 0,
     exitChooseMode,
     copySelection,
+    cutSelection: () => void cutSelection(),
     pasteClipboard,
     onImagePasteWithoutNode: () => showNotice(t.ui.images.selectNode),
     // Your own chosen nodes; a single node goes the way its panel's Delete does (undoable).
@@ -2793,6 +2800,7 @@ export function MapPage() {
             onDisplay={setDisplayForChosen}
             onClearNumbers={() => numberSelection(true)}
             onCopy={copySelection}
+            onCut={() => void cutNodes(Array.from(multiSelectIds))}
             onCopyText={() => void copySelectionAsText()}
             onGroupCircle={groupSelectionIntoCircle}
             // Select mode picks anyone's nodes; only your own can be deleted.
@@ -2941,6 +2949,15 @@ export function MapPage() {
             closeMenu();
             handleDeleteNode(node);
           }}
+          onCut={
+            nodeMenu.node.isWeapon || nodeMenu.node.isProtection
+              ? undefined
+              : () => {
+                  const node = nodeMenu.node;
+                  closeMenu();
+                  void cutBranch(node.nodeId);
+                }
+          }
           onChoose={() => {
             const anchor = nodeMenu.node;
             closeMenu();

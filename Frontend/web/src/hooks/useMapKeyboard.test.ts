@@ -55,6 +55,17 @@ describe("useMapKeyboard", () => {
     expect(p.pasteClipboard).toHaveBeenCalledTimes(1);
   });
 
+  it("cuts with Ctrl/Cmd+X, but not while drawing a line", () => {
+    const cutSelection = vi.fn();
+    setup({ cutSelection });
+    press("x", { metaKey: true });
+    expect(cutSelection).toHaveBeenCalledTimes(1);
+    const drawing = vi.fn();
+    setup({ cutSelection: drawing, drawMode: true });
+    press("X", { ctrlKey: true });
+    expect(drawing).not.toHaveBeenCalled();
+  });
+
   it("deletes the chosen nodes with Delete or Backspace, but not from a focused button or field", () => {
     const deleteSelection = vi.fn();
     setup({ deleteSelection });

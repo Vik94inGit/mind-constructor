@@ -25,10 +25,13 @@ const t = {
       copied: (n: number) => `COPIED_${n}`,
       nothingToPaste: "NOTHING_TO_PASTE",
       pasted: (n: number) => `PASTED_${n}`,
+      cutDone: (n: number) => `CUT_${n}`,
     },
+    templates: { undo: "UNDO" },
     errors: {
       clipboard: "CLIPBOARD_ERROR",
       paste: "PASTE_ERROR",
+      deleteSelected: "DELETE_SELECTED_ERROR",
     },
   },
 } as unknown as Translation;
@@ -149,6 +152,97 @@ describe("useClipboardActions", () => {
       await api.copyWholeMap();
       const stored = JSON.parse(localStorage.getItem("mc_node_clipboard")!);
       expect(stored.nodes.map((n: { id: string }) => n.id).sort()).toEqual(["a", "b"]);
+    });
+  });
+
+  describe("cutNodes / cutBranch / cutSelection", () => {
+    const stored = () => JSON.parse(localStorage.getItem("mc_node_clipboard")!);
+
+    it("copies the nodes, removes them without asking, and offers Undo", async () => {
+      const nodes = [makeNode({ nodeId: "a" }), makeNode({ nodeId: "b" })];
+      const removeNodes = vi.fn(async (ids: string[]) => ids);
+      const undoLast = vi.fn();
+      const { api, showNotice, setMultiSelectIds } = setup({ nodes, removeNodes, undoLast });
+      await api.cutNodes(["a", "b"]);
+      expect(stored().nodes.map((n: { id: string }) => n.id).sort()).toEqual(["a", "b"]);
+      expect(stored().cut).toBe(true);
+      expect(removeNodes).toHaveBeenCalledWith(["a", "b"]);
+      expect(setMultiSelectIds).toHaveBeenCalledWith(new Set());
+      expect(showNotice).toHaveBeenCalledWith("CUT_2", expect.objectContaining({ label: "UNDO" }));
+      showNotice.mock.calls[0][1].run();
+      expect(undoLast).toHaveBeenCalled();
+    });
+
+    it("copies other members' nodes but only removes the viewer's own", async () => {
+      const nodes = [makeNode({ nodeId: "mine", userId: "me" }), makeNode({ nodeId: "theirs", userId: "them" })];
+      const removeNodes = vi.fn(async (ids: string[]) => ids);
+      const { api } = setup({ nodes, removeNodes, isOwnNode: (n) => n.userId === "me" });
+      await api.cutNodes(["mine", "theirs"]);
+      expect(removeNodes).toHaveBeenCalledWith(["mine"]);
+      expect(stored().nodes).toHaveLength(2);
+      // An original stays on the map, so the paste doesn't go back in place.
+      expect(stored().cut).toBe(false);
+    });
+
+    it("is only a copy when none of the nodes are the viewer's", async () => {
+      const nodes = [makeNode({ nodeId: "theirs" })];
+      const removeNodes = vi.fn(async (ids: string[]) => ids);
+      const { api, showNotice } = setup({ nodes, removeNodes, isOwnNode: () => false });
+      await api.cutNodes(["theirs"]);
+      expect(removeNodes).not.toHaveBeenCalled();
+      expect(showNotice).toHaveBeenCalledWith("COPIED_1");
+    });
+
+    it("reports a failed removal, keeping the copy", async () => {
+      const nodes = [makeNode({ nodeId: "a" })];
+      const removeNodes = vi.fn().mockRejectedValue(new Error("down"));
+      const { api, setActionError } = setup({ nodes, removeNodes });
+      await api.cutNodes(["a"]);
+      expect(setActionError).toHaveBeenCalledWith("DELETE_SELECTED_ERROR");
+      expect(stored().nodes).toHaveLength(1);
+    });
+
+    it("cutBranch takes the node with every level below it, packed children too", async () => {
+      const nodes = [
+        makeNode({ nodeId: "root" }),
+        makeNode({ nodeId: "child", parentId: "root" }),
+        makeNode({ nodeId: "grandchild", parentId: "child", packedIntoNodeId: "child" }),
+        makeNode({ nodeId: "other" }),
+      ];
+      const removeNodes = vi.fn(async (ids: string[]) => ids);
+      const { api } = setup({ nodes, removeNodes });
+      await api.cutBranch("root");
+      expect(removeNodes.mock.calls[0][0].sort()).toEqual(["child", "grandchild", "root"]);
+    });
+
+    it("cutSelection prefers the picked nodes, else the open node's branch", async () => {
+      const nodes = [makeNode({ nodeId: "a" }), makeNode({ nodeId: "b", parentId: "a" }), makeNode({ nodeId: "c" })];
+      const removeNodes = vi.fn(async (ids: string[]) => ids);
+      await setup({ nodes, removeNodes, multiSelectIds: new Set(["c"]), selectedId: "a" }).api.cutSelection();
+      expect(removeNodes).toHaveBeenLastCalledWith(["c"]);
+      await setup({ nodes, removeNodes, selectedId: "a" }).api.cutSelection();
+      expect(removeNodes.mock.calls[1][0].sort()).toEqual(["a", "b"]);
+    });
+
+    it("pastes a cut back in place on its own map, under its old parent, once", async () => {
+      writeNodeClipboard({
+        sourceMapId: "m1",
+        cut: true,
+        nodes: [{ id: "gone", text: "t", type: "unknown", x: 300, y: 300, parentId: null, outsideParentId: "keeper" }],
+        edges: [],
+      });
+      vi.mocked(nodesApi.createNode).mockImplementation(async (_m, input) => makeNode({ nodeId: "new", x: input.x, y: input.y }));
+      const nodes = [makeNode({ nodeId: "keeper", x: 1200, y: 1200 })];
+      const { api } = setup({ nodes });
+      await api.pasteClipboard();
+      expect(nodesApi.createNode).toHaveBeenCalledWith("m1", expect.objectContaining({ x: 300, y: 300, parentId: "keeper" }));
+      expect(stored().cut).toBe(false);
+      // The next paste fans out beside them as a copy would, unlinked.
+      await api.pasteClipboard();
+      expect(nodesApi.createNode).toHaveBeenLastCalledWith("m1", expect.objectContaining({ parentId: null }));
+      const calls = vi.mocked(nodesApi.createNode).mock.calls;
+      const last = calls[calls.length - 1][1];
+      expect(last.x).not.toBe(300);
     });
   });
 

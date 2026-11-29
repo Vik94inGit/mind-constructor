@@ -153,6 +153,13 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   text copied anywhere (iPhone asks with its own small Paste bubble): one short paragraph becomes a
   note straight away, a longer or several-paragraph text opens *Text → nodes* with it filled in, to keep
   as one note or split (`hooks/usePasteText.ts`, `utils/pasteText.ts`).
+- **Cut** — your own node's menu has *Cut* beside Delete: it copies the node with its whole branch
+  (packed children too), then removes it, without asking. The selection's Actions menu has *Cut*
+  under Copy for the picked nodes (other members' nodes are copied but stay), and Ctrl/Cmd+X cuts
+  the picked nodes or the open node's branch. The notice's Undo, Ctrl+Z or the Deleted list bring
+  them back. Paste puts them down anywhere, on this map or another; a plain Ctrl/Cmd+V on the same map
+  right after a cut puts them back where they were, under their old parent
+  (`hooks/useClipboardActions.ts` `cutNodes`, [sketch](../../docs/gestures/cut-nodes.md)).
 - **Template levels** — a template asks its questions in rounds (`Node.level`, `utils/templates.ts`). Only
   the first round shows when a template grows ("Added 5 questions. 2 more levels open once these are
   answered"); a later round's ghosts are saved but kept off the canvas until every question of the

@@ -86,6 +86,18 @@ describe("NodeContextMenu", () => {
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
+  it("cuts your own node, and has no Cut on someone else's", () => {
+    const onCut = vi.fn();
+    setup({ onCut });
+    fireEvent.click(screen.getByText(en.ui.clipboard.cut));
+    expect(onCut).toHaveBeenCalled();
+  });
+
+  it("shows no Cut to a viewer who doesn't own the node", () => {
+    setup({ isOwner: false, onCut: noop });
+    expect(screen.queryByText(en.ui.clipboard.cut)).toBeNull();
+  });
+
   it("leaves Paste nodes out when nothing was copied, and Extract text out for a node in no zone", () => {
     setup({ pasteCount: 0, onPasteNodes: noop, onPasteText: noop });
     expect(screen.queryByText(en.ui.clipboard.pasteHere(0))).toBeNull();

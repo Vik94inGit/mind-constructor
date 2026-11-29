@@ -40,6 +40,8 @@ interface Props {
   onEdit: () => void;
   onChangeType: (type: NodeType) => void;
   onDelete: () => void;
+  /** Owner only: copies the node with its whole branch, then removes it (docs/gestures/cut-nodes.md). */
+  onCut?: () => void;
   onChoose: () => void;
   onAttack: () => void;
   /** Owner only, a node with text to cut up: "Split into nodes" (map/TextToNodesModal.tsx's split mode). */
@@ -99,6 +101,7 @@ export function NodeContextMenu({
   onEdit,
   onChangeType,
   onDelete,
+  onCut,
   onChoose,
   onAttack,
   onSplit,
@@ -144,7 +147,7 @@ export function NodeContextMenu({
   const puzzleItemCount = !puzzle ? 0 : puzzle.detached ? 1 : puzzle.assembled ? 2 : 0;
   const showLinks = isOwner && links.length > 0;
   const rootItemCount =
-    (isOwner ? 5 + (onSplit ? 1 : 0) + (onToggleBlockLock ? 1 : 0) + puzzleItemCount + (showLinks ? 1 : 0) : 0) +
+    (isOwner ? 5 + (onCut ? 1 : 0) + (onSplit ? 1 : 0) + (onToggleBlockLock ? 1 : 0) + puzzleItemCount + (showLinks ? 1 : 0) : 0) +
     (zoneLayout ? 1 : 0) +
     (feeling ? 1 : 0) +
     (onPasteNodes && pasteCount > 0 ? 1 : 0) +
@@ -252,6 +255,11 @@ export function NodeContextMenu({
                 🧱 {t.ui.display.takePuzzleApart}
               </button>
             </>
+          )}
+          {onCut && (
+            <button className={item} onClick={onCut}>
+              {t.ui.clipboard.cut}
+            </button>
           )}
           <button className={itemDanger} onClick={onDelete}>
             {t.ui.contextMenu.delete}

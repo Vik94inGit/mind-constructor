@@ -9,6 +9,8 @@ import { ancestorChain, formatChain, readableText, writeClipboardText, zoneRootF
 import { treeFrom } from "../utils/mapGraph";
 import { nodeRefId } from "../utils/nodeType";
 import type { CopyScope } from "../utils/copyScopes";
+import type { NodeClipboard } from "../utils/nodeClipboard";
+import type { NoticeAction } from "./useNotice";
 import { avoidOverlap, nodeObstacles, pickNonOverlappingPosition } from "../utils/canvasLayout";
 import { subzoneBranch } from "../utils/answerSubzone";
 import type { AnswerSubzone } from "../utils/answerSubzone";
@@ -34,7 +36,7 @@ interface Params {
   upsertNode: (node: NodeDoc) => void;
   upsertEdge: (edge: EdgeDoc) => void;
   setActionError: (message: string | null) => void;
-  showNotice: (message: string) => void;
+  showNotice: (message: string, action?: NoticeAction) => void;
   setSelectedId: Dispatch<SetStateAction<string | null>>;
   setMultiSelectIds: Dispatch<SetStateAction<Set<string>>>;
   setCelebrateIds: Dispatch<SetStateAction<Set<string>>>;
@@ -44,6 +46,12 @@ interface Params {
   bigNodeObstacles: (excludeRootIds?: Set<string>) => Obstacle[];
   viewportBounds: () => ViewportBounds;
   refreshInsights: (mapId: string) => void;
+  /** Cut only: which nodes the viewer may remove (the rest are copied and stay). */
+  isOwnNode?: (node: NodeDoc) => boolean;
+  /** Cut only: removes these nodes into the map's Deleted list (useDeletedNodes) and returns what went. */
+  removeNodes?: (ids: string[]) => Promise<string[]>;
+  /** Cut only: the notice's Undo, the same step Ctrl+Z takes back. */
+  undoLast?: () => void;
   t: Translation;
 }
 
@@ -82,12 +90,14 @@ export function useClipboardActions({
   bigNodeObstacles,
   viewportBounds,
   refreshInsights,
+  isOwnNode = () => true,
+  removeNodes,
+  undoLast,
   t,
 }: Params) {
-  // `pickIds` null = every node on the map.
-  async function copyNodes(pickIds: string[] | null) {
-    feature("copy_paste");
-    if (!mapId) return;
+  // What a copy (or a cut) of `pickIds` holds; null when none of them can be copied.
+  async function snapshot(pickIds: string[] | null, includePacked = false): Promise<NodeClipboard | null> {
+    if (!mapId) return null;
     // Awaited, not read straight off `n.text` — a marquee/long-press pick
     // never necessarily opened any of these nodes first, so their real text
     // may not have loaded yet (see ensureNodeText's own doc comment on why
@@ -105,7 +115,14 @@ export function useClipboardActions({
     ]);
     const imagesById: Record<string, string[]> = {};
     for (const n of full) if (n?.images?.length) imagesById[n.nodeId] = n.images;
-    const clipboard = buildNodeClipboard(mapId, nodes, pickIds, textById, edges, imagesById);
+    return buildNodeClipboard(mapId, nodes, pickIds, textById, edges, imagesById, { includePacked });
+  }
+
+  // `pickIds` null = every node on the map.
+  async function copyNodes(pickIds: string[] | null) {
+    feature("copy_paste");
+    if (!mapId) return;
+    const clipboard = await snapshot(pickIds);
     if (!clipboard) {
       showNotice(t.ui.clipboard.nothingToCopy);
       return;
@@ -129,6 +146,63 @@ export function useClipboardActions({
 
   async function copyWholeMap() {
     await copyNodes(null);
+  }
+
+  // Cut (docs/gestures/cut-nodes.md): a copy, then the viewer's own nodes of
+  // it removed into the Deleted list, without asking since nothing is lost.
+  // Other members' nodes are copied and stay, as Delete leaves them.
+  async function cutNodes(ids: string[]) {
+    feature("copy_paste");
+    if (!mapId || !removeNodes || ids.length === 0) return;
+    const clipboard = await snapshot(ids, true);
+    if (!clipboard) {
+      showNotice(t.ui.clipboard.nothingToCopy);
+      return;
+    }
+    const own = clipboard.nodes
+      .map((c) => nodes.find((n) => n.nodeId === c.id))
+      .filter((n): n is NodeDoc => !!n && isOwnNode(n))
+      .map((n) => n.nodeId);
+    // Put back in place on a paste only when every original really goes.
+    if (!writeNodeClipboard({ ...clipboard, cut: own.length === clipboard.nodes.length })) {
+      setActionError(t.ui.clipboard.storeFailed);
+      return;
+    }
+    if (own.length === 0) {
+      showNotice(t.ui.clipboard.copied(clipboard.nodes.length));
+      return;
+    }
+    setActionError(null);
+    try {
+      const gone = await removeNodes(own);
+      setSelectedId(null);
+      setMultiSelectIds(new Set());
+      showNotice(
+        t.ui.clipboard.cutDone(clipboard.nodes.length),
+        undoLast && gone.length > 0 ? { label: t.ui.templates.undo, run: undoLast } : undefined,
+      );
+    } catch (err) {
+      setActionError(err instanceof ApiRequestError ? err.message : t.ui.errors.deleteSelected);
+    }
+  }
+
+  // A node with its whole branch, every level below it — what a node's menu cuts.
+  function branchIds(rootId: string): string[] {
+    return treeFrom(
+      rootId,
+      nodes.filter((n) => !n.isWeapon && !n.isProtection),
+      (n) => nodeRefId(n.parentId),
+    ).map((n) => n.nodeId);
+  }
+
+  async function cutBranch(rootId: string) {
+    await cutNodes(branchIds(rootId));
+  }
+
+  // Ctrl/Cmd+X: the picked nodes, else the open node with its branch.
+  async function cutSelection() {
+    if (multiSelectIds.size > 0) await cutNodes(Array.from(multiSelectIds));
+    else if (selectedId) await cutBranch(selectedId);
   }
 
   // SelectionMenu's "Copy as text" — unlike copySelection above (which feeds
@@ -291,8 +365,11 @@ export function useClipboardActions({
     // copied nodes' own relative arrangement around that new anchor rather
     // than each one's original absolute position.
     const sameMap = clipboard.sourceMapId === mapId;
-    let dx = PASTE_OFFSET;
-    let dy = PASTE_OFFSET;
+    // Right after a cut the originals are gone: a plain paste back into their
+    // map puts the nodes where they were, hanging from the same parents.
+    const backInPlace = sameMap && !at && !!clipboard.cut;
+    let dx = backInPlace ? 0 : PASTE_OFFSET;
+    let dy = backInPlace ? 0 : PASTE_OFFSET;
     if (at || !sameMap) {
       const cx = clipboard.nodes.reduce((sum, n) => sum + n.x, 0) / clipboard.nodes.length;
       const cy = clipboard.nodes.reduce((sum, n) => sum + n.y, 0) / clipboard.nodes.length;
@@ -330,7 +407,11 @@ export function useClipboardActions({
               type: n.type,
               x: spot.x,
               y: spot.y,
-              parentId: n.parentId ? (newIdBySource.get(n.parentId) ?? null) : null,
+              parentId: n.parentId
+                ? (newIdBySource.get(n.parentId) ?? null)
+                : backInPlace && n.outsideParentId && nodes.some((x) => x.nodeId === n.outsideParentId)
+                  ? n.outsideParentId
+                  : null,
               order: n.order,
               symbolOverride: n.symbolOverride,
               sizeTier: n.sizeTier,
@@ -376,6 +457,8 @@ export function useClipboardActions({
         setMultiSelectIds(new Set());
         setSelectedId(created[0].nodeId);
       }
+      // Only the first paste after a cut goes back in place; the next ones fan out.
+      if (clipboard.cut) writeNodeClipboard({ ...clipboard, cut: false });
       showNotice(t.ui.clipboard.pasted(created.length));
     } catch (err) {
       setActionError(err instanceof ApiRequestError ? err.message : t.ui.errors.paste);
@@ -386,6 +469,9 @@ export function useClipboardActions({
     copySelection,
     copyWholeMap,
     copyNodes,
+    cutNodes,
+    cutBranch,
+    cutSelection,
     copySelectionAsText,
     openExportText,
     collectClusterSubtree,

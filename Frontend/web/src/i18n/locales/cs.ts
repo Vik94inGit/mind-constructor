@@ -789,6 +789,8 @@ const ui: UiStrings = {
     readFailed: "Schránku nejde přečíst — prohlížeč to zablokoval.",
     storeFailed: "Kopii se nepodařilo uchovat — prohlížeč zablokoval úložiště.",
     copyFailed: "Kopírování se nezdařilo",
+    cut: "Vyjmout",
+    cutDone: (n) => `Vyjmuto: ${csNodes(n)}. Vložte je kamkoli.`,
   },
   people: {
     membersTitle: (mapName) => `Členové mapy „${mapName}“`,

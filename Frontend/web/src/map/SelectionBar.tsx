@@ -14,6 +14,7 @@ interface Props {
   onDisplay: (mode: ReadingMode | null) => void;
   onClearNumbers: () => void;
   onCopy: () => void;
+  onCut?: () => void;
   onCopyText: () => void;
   onGroupCircle: () => void;
   onDelete: () => void;
@@ -31,7 +32,7 @@ const btn =
 // mount for it either way). Move (drag any selected node) plus the Actions
 // dropdown (see SelectionMenu) and Deselect; per-node editing/attacking
 // still needs dropping back to a single selection first.
-export function SelectionBar({ count, chooseMode, moveMode = false, onLink, onNumber, onDisplay, onClearNumbers, onCopy, onCopyText, onGroupCircle, onDelete, onDone }: Props) {
+export function SelectionBar({ count, chooseMode, moveMode = false, onLink, onNumber, onDisplay, onClearNumbers, onCopy, onCut, onCopyText, onGroupCircle, onDelete, onDone }: Props) {
   const { t } = useI18n();
   // The "Actions" dropdown's own open/closed state.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -67,6 +68,7 @@ export function SelectionBar({ count, chooseMode, moveMode = false, onLink, onNu
               onClearNumbers={then(onClearNumbers)}
               onClose={close}
               onCopy={then(onCopy)}
+              onCut={onCut && then(onCut)}
               onCopyText={then(onCopyText)}
               onGroupCircle={then(onGroupCircle)}
               onDelete={then(onDelete)}

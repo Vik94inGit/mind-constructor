@@ -438,6 +438,9 @@ export interface UiStrings {
     readFailed: string;
     storeFailed: string;
     copyFailed: string;
+    /** Node / selection menu: copy, then remove (docs/gestures/cut-nodes.md). */
+    cut: string;
+    cutDone: (count: number) => string;
   };
   /** The dashboard card's members / owner popups. */
   people: {
@@ -1462,6 +1465,8 @@ const en: UiStrings = {
     readFailed: "Couldn't read the clipboard — this browser blocked it.",
     storeFailed: "Couldn't keep the copy — this browser blocked storage.",
     copyFailed: "Copy failed",
+    cut: "Cut",
+    cutDone: (n) => `Cut ${n} node${n === 1 ? "" : "s"}. Paste them anywhere.`,
   },
   people: {
     membersTitle: (mapName) => `Members of "${mapName}"`,
