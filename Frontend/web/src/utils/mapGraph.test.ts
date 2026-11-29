@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  childIdsByParent,
+  childrenByParent,
   closestToCentroidIndex,
   collectBranchIds,
   collectDescendants,
@@ -81,6 +83,35 @@ describe("collectDescendants", () => {
       makeNode({ nodeId: "x" }),
     ];
     expect(collectDescendants(new Set(["r"]), pool)).toEqual(new Set(["r", "c", "g"]));
+  });
+});
+
+describe("collectDescendants on a loop", () => {
+  it("stops when parents loop back", () => {
+    const pool = [makeNode({ nodeId: "a", parentId: "b" }), makeNode({ nodeId: "b", parentId: "a" })];
+    expect(collectDescendants(new Set(["a"]), pool)).toEqual(new Set(["a", "b"]));
+  });
+});
+
+describe("childrenByParent", () => {
+  const nodes = [
+    makeNode({ nodeId: "r" }),
+    makeNode({ nodeId: "c1", parentId: "r" }),
+    makeNode({ nodeId: "w", parentId: "r", isWeapon: true }),
+    makeNode({ nodeId: "c2", parentId: "r" }),
+    makeNode({ nodeId: "g", parentId: "c1" }),
+  ];
+
+  it("groups the children of each parent by parentId, in list order", () => {
+    const kids = childrenByParent(nodes);
+    expect(kids.get("r")?.map((n) => n.nodeId)).toEqual(["c1", "w", "c2"]);
+    expect(kids.get("c1")?.map((n) => n.nodeId)).toEqual(["g"]);
+    expect(kids.has("g")).toBe(false);
+  });
+
+  it("leaves out a node its parentOf rule returns null for", () => {
+    const kids = childIdsByParent(nodes, (n) => (n.isWeapon ? null : (n.parentId as string | null)));
+    expect(kids.get("r")).toEqual(["c1", "c2"]);
   });
 });
 

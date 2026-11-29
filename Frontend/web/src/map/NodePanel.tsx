@@ -725,6 +725,7 @@ export function NodePanel({
           onTextSave={handleTextSave}
           onSplitText={moreTools ? onSplitText : undefined}
           onCarryText={onCarryText}
+          onOpenModify={() => setTab("links")}
           onStepNode={onStepNode}
           onCopyText={(scope) => void handleCopyText(scope)}
           copyScopes={copyScopes}
@@ -781,7 +782,6 @@ export function NodePanel({
           setOrderDraft={setOrderDraft}
           onTitleSave={handleTitleSave}
           onSetEmoji={(emoji) => void patch({ emoji }, t.ui.emoji.failed)}
-          onToggleEmojiStill={() => void patch({ emojiStill: !node.emojiStill }, t.ui.emoji.failed)}
           onZoneNameSave={handleZoneNameSave}
           onOrderSave={handleOrderSave}
           onStartNumbering={onStartNumbering}

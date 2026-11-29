@@ -148,7 +148,14 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   (a submenu of the node types), *Analyze a problem* / *Make a decision* / *Plan a goal* / *Look back
   (retrospective)* / *Develop an idea* (grows that map kind's starter structure right there, see `utils/templates.ts`),
   *Draw a picture…* (below), *Text → nodes here* and *Text → map*. See `src/map/CanvasContextMenu.tsx`.
-  A node's own menu (right-click, or hold on touch) has the same three: *Paste N nodes here* (beside
+- **A node's own menu** (right-click it, or on touch hold a finger still on it for half a second
+  and lift; `map/NodeContextMenu.tsx`, [sketch](../../docs/gestures/node-menu-crud.md)) is about that
+  node only, the canvas menu above is about the map. Its first level is short: *Create branch*,
+  *Open* (its panel on Info), *Edit*, *Change type ›*, *Select* (Select mode with this node alone
+  picked, tap more to add them), *Cut*, *Delete*, then *More ›*, and *Attack* in a discussion.
+  Someone else's node shows only *Open*, *Select* and what *More* holds for them. *More ›* has the
+  rest: *Select with branch*, split, remove links, lock, puzzle pieces, *How I feel ›*, *Zones ›*,
+  and the same three paste rows as the canvas menu: *Paste N nodes here* (beside
   it), *Paste text here* (hanging from it) and *Extract text…* (its zone). **Paste text** reads the last
   text copied anywhere (iPhone asks with its own small Paste bubble): one short paragraph becomes a
   note straight away, a longer or several-paragraph text opens *Text → nodes* with it filled in, to keep
@@ -158,7 +165,8 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   under Copy for the picked nodes (other members' nodes are copied but stay), and Ctrl/Cmd+X cuts
   the picked nodes or the open node's branch. The notice's Undo, Ctrl+Z or the Deleted list bring
   them back. Paste puts them down anywhere, on this map or another; a plain Ctrl/Cmd+V on the same map
-  right after a cut puts them back where they were, under their old parent
+  right after a cut puts them back where they were, under their old parent. A template's unanswered
+  ghosts keep their question (`Node.prompt`) wherever they are pasted
   (`hooks/useClipboardActions.ts` `cutNodes`, [sketch](../../docs/gestures/cut-nodes.md)).
 - **Template levels** — a template asks its questions in rounds (`Node.level`, `utils/templates.ts`). Only
   the first round shows when a template grows ("Added 5 questions. 2 more levels open once these are
@@ -233,6 +241,12 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   in the text; as soon as the text differs from what's saved the same button reads **Save change**,
   and pressing it saves the edit and closes the panel, like Enter on a computer. It's the way to
   confirm an edit on a phone, where Enter adds a new line (`src/map/nodePanel/InfoTab.tsx`).
+- **Tools arrow beside the text** — a small ▾ arrow at the right of the node panel's text box
+  lists that node's tools in one place: *Modify* (opens that tab), *Change parent*, *Swap with
+  parent*, *Pack*, the magnet, *Split into nodes*, *Extract text*, *Turn into a question*, *Move to a
+  map* and *Lock*, whichever the node has. Each item saves the text first, then does the same as its
+  button further down, so the tools are one tap away without scrolling past the pictures
+  (`src/map/nodePanel/QuickTools.tsx`).
 - **Pictures on nodes** — the node panel's Info tab shows the text and its buttons (*Edit* / *Save
   change*) first and the pictures after them: screenshots pasted with Ctrl+V, images dropped on the
   text or the pictures box or picked with its 🖼️ button land there (a node shown as a picture card
@@ -244,14 +258,14 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   for a Problem, play for a Problematic option and an Option, target rings for a Solution, ✓ Success,
   ✗ Fail, a bulb for an Idea and ? for unknown (`map/OutcomeBadge.tsx`); the study types keep a plain
   glyph, an open book for a Title, a speech bubble with a ? for a Question, a bookmark for a Definition, a flask for an Example and list lines for a Summary (`map/NodeTypeIcon.tsx`). Symbols first is the default: the
-  type's symbol is face up and a node's own emoji sits on the back. With *Emoji first* turned on in
-  the display menu (`Preferences.emojiUp`) a node with an emoji shows it face up, its type's symbol on the back of a two-sided card
-  that turns over once when the node is chosen (`map/NodeFlipIcon.tsx`). The emoji is the node's own
-  (Modify tab, `map/nodePanel/EmojiPicker.tsx`, or the emoji ghost ring below), or one the viewer
-  picked for its type under *Emoji for each type* in the display menu, where the symbol comes first
-  and each type's usual emoji (❗ ⚠️ 🎯 🔀 ✅ ❌ 💡 ❓) leads the emoji. A
-  node's owner can tick *Keep this emoji still* so its own emoji stays up and never turns
-  (`Node.emojiStill`). A picture icon stays the face of its node. Choosing a zone (its parent, or
+  type's symbol is face up. A node's own emoji (Modify tab, `map/nodePanel/EmojiPicker.tsx`, or the
+  emoji ghost ring below) replaces its icon outright, in either mode: it stays face up and never turns
+  over to the type's symbol, so changing it to another emoji simply swaps one for the other. With
+  *Emoji first* turned on in the display menu (`Preferences.emojiUp`) a node without its own emoji
+  wears the one the viewer picked for its type under *Emoji for each type*, where the symbol comes
+  first and each type's usual emoji (❗ ⚠️ 🎯 🔀 ✅ ❌ 💡 ❓) leads the emoji; that one sits on a
+  two-sided card with the type's symbol on the back, which turns over once when the node is chosen
+  (`map/NodeFlipIcon.tsx`). A picture icon stays the face of its node. Choosing a zone (its parent, or
   holding it still) turns its cards over one after another, parent first, then the children by
   their order (`hooks/useFlipSequence.ts`). Both choices follow the user to every device
   (`utils/emojiFace.ts`, `/api/state`).
@@ -275,7 +289,7 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
 - **A tap opens the node** — tapping or clicking any node opens its panel on the Info tab straight
   away: an attack, a node under attack, a card in the cards view and a node with pictures alike (the
   pictures show in the Info tab, and an attack on your own node keeps its Attack tab ready to strike
-  back). Only the node's right-click or hold menu picks it without opening it; the menu's *Edit*
+  back). Only the node's right-click or hold menu picks it without opening it; the menu's *Open*
   opens it (`pages/MapPage.tsx` `handleNodeClick`, [sketch](../../docs/gestures/tap-opens-node.md)).
 - **Several panels at once** — tapping another node opens its panel beside the ones already open
   instead of replacing them: up to 2 on a phone, 6 on a tablet and 8 on a computer, the oldest
@@ -328,7 +342,10 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   hand, *Make a decision* the yin-yang yo-yo, a retrospective the heart and mirror or the clock heads,
   and *Plan a goal* one of the three clock paintings or the cake with a target, picked at random each time
   (`MAP_KIND_PICTURES` in `utils/pictureTemplates.ts`, `utils/structurePicture.ts`). Offline the
-  node simply comes without it.
+  node simply comes without it. A template grown from a node's panel goes through the very same code
+  as the canvas menu (`growTemplateFrom` in `hooks/useNodeCreation.ts`), so that node becomes a picture
+  card too: *Try again* gets a retrospective's painting and the study cards the eyes
+  (`TEMPLATE_PICTURE_KIND`). A node that already shows a picture of its own keeps it.
 - **Text length** — typed node text is capped at 1000 characters (`utils/nodeText.ts`), with a counter
   in the panel; the inline inputs grow taller with the text, never wider. Text **pasted** past the
   limit isn't cut silently: what fits goes in (cut between words), and an offer
@@ -435,7 +452,7 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   node only drags in Move mode (the ✥ button), with a mouse or a finger, so looking around the map
   never moves anything: out of Move mode a swipe that starts on a node pans the map. In Move mode a
   finger drags a node once it really travels (a tap or a small graze still opens it), and on any node
-  holding still then lifting adds it to a group selection or opens a card's menu, so holding a moment
+  holding still then lifting opens the node's menu (its *Select* adds it to a group), so holding a moment
   before dragging still drags. Dragging one
   member of a group (a whole zone picked out, or any selection) moves it like a creature: the touched
   node follows the finger and the rest walk its path behind it, one after another, each hopping on
@@ -449,14 +466,14 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   problems*, which takes the answers' whole branches, every level, not only what the drawn subzone holds), one *Shape* for your nodes in it, and
   *Delete* for them, above its view, layout and look.
 - **Problem and solutions subzone** — inside a Problem's (or Problematic option's) zone, the problem and
-  the Solutions and Options that answer it get a dashed area of their own in the solutions' colour, so the
+  the Solutions and Options that answer it get a soft area of their own in the solutions' colour, so the
   answers stand out among everything else hanging from it; a Solution's (or Option's) zone sets apart the
   Problems and Problematic options it runs into the same way. It comes on its own, from the node types,
   and holds the answers' own children too, except a grandchild that is the parent of 2+ children: that
   branch has its own zone and is left out, so it adds no noise. A zone whose children all answer it gets
   no subzone, since the zone already is one; a problem with just one solution gets one round the pair, even
   with no zone of its own. The line runs round every member, clear of the cards, so a child never sits
-  half outside on a corner. Drawn only, a tap still lands on the zone (`utils/answerSubzone.ts`). The minimap draws them too, as an unfilled bold dashed ring, so they read apart from its filled zones.
+  half outside on a corner. Drawn only, a tap still lands on the zone (`utils/answerSubzone.ts`). The zones lead: a subzone is only a soft tone with a faint edge on the canvas, and a soft tone with no line on the minimap.
 - **Node panel's top row and its connections** — the big ← → arrows and the panel's tabs (Info, Modify,
   Connections, …) share one row at the top of the panel, the tabs scrolling sideways when they don't all fit.
   The Connections tab lists the parent it hangs from and the children hanging

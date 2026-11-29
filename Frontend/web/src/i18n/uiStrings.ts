@@ -135,11 +135,17 @@ export interface UiStrings {
   };
   contextMenu: {
     createBranch: string;
+    /** Opens the node's panel on Info (docs/gestures/node-menu-crud.md). */
+    open: string;
     edit: string;
     changeType: string;
     back: string;
     choose: string;
     delete: string;
+    /** Select mode with this node alone picked. */
+    select: string;
+    /** "More ›": the node menu's less common rows. */
+    more: string;
     attack: string;
     /** "Remove links ›": the node's links, each with its own remove row. */
     unlink: string;
@@ -268,6 +274,9 @@ export interface UiStrings {
     extractTextTitle: string;
     /** The Copy menu on a node's panel: what to copy as text. */
     copyWhat: string;
+    /** The arrow beside the node panel's text box: its list of this node's tools. */
+    quickTools: string;
+    quickToolsTitle: string;
     copyNode: string;
     copyZone: string;
     copyAbove: string;
@@ -778,9 +787,6 @@ export interface UiStrings {
     typeEmojiHint: string;
     typeSymbol: string;
     typeEmojiReset: string;
-    /** Node.emojiStill, in the Modify tab. */
-    still: string;
-    stillHint: string;
     /** Above the emoji ghost ring (map/QuickAddGhosts.tsx). */
     ringPrompt: string;
     /** The ring's "no emoji" ghost. */
@@ -1131,11 +1137,14 @@ const en: UiStrings = {
   },
   contextMenu: {
     createBranch: "Create branch",
+    open: "Open",
     edit: "Edit",
     changeType: "Change type",
     back: "Back",
-    choose: "Choose…",
+    choose: "Select with branch",
     delete: "Delete",
+    select: "Select",
+    more: "More",
     attack: "Attack",
     unlink: "Remove links",
     unlinkFromParent: (n) => `Unhook from “${n}”`,
@@ -1257,6 +1266,8 @@ const en: UiStrings = {
     extractTextTitle:
       "Export this node's own cluster's text — plus any cluster rooted at one of its children, recursively. The whole map's own text export moved to the + toolbar menu.",
     copyWhat: "What to copy",
+    quickTools: "Tools",
+    quickToolsTitle: "Tools for this thought",
     copyNode: "This node",
     copyZone: "Whole zone",
     copyAbove: "Tree above",
@@ -1756,8 +1767,6 @@ const en: UiStrings = {
     typeEmojiHint: "A node without its own emoji shows its type's symbol, or the emoji you pick here",
     typeSymbol: "Its own symbol",
     typeEmojiReset: "Default",
-    still: "Keep this emoji still",
-    stillHint: "It stays face up and never turns over to the type",
     ringPrompt: "How does it feel?",
     skip: "No emoji",
     feelings: ["Happy", "Excited", "Calm", "Thoughtful", "Confused", "Worried", "Sad", "Angry"],

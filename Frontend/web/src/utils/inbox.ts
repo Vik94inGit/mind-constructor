@@ -212,6 +212,7 @@ export async function moveNoteToMap(inboxId: string, noteId: string, target: Map
         let node = await nodesApi.createNode(target.mapId, {
           text: n.text,
           title: n.title,
+          prompt: n.prompt,
           type: n.type,
           x: n.x - cx + anchor.x,
           y: n.y - cy + anchor.y,

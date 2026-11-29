@@ -412,6 +412,18 @@ describe("useClipboardActions", () => {
       expect(refreshInsights).toHaveBeenCalledWith("m1");
     });
 
+    it("pastes a template ghost onto another map still asking its prompt", async () => {
+      writeNodeClipboard({
+        sourceMapId: "template-map",
+        nodes: [{ id: "g", text: "", prompt: "What worries you most?", type: "Problem", x: 0, y: 0, parentId: null }],
+        edges: [],
+      });
+      vi.mocked(nodesApi.createNode).mockImplementation(async (_m, input) => makeNode({ nodeId: "new", text: input.text, x: input.x, y: input.y }));
+      const { api } = setup();
+      await api.pasteClipboard();
+      expect(nodesApi.createNode).toHaveBeenCalledWith("m1", expect.objectContaining({ text: "", prompt: "What worries you most?" }));
+    });
+
     it("reports the API's own error message when a creation fails", async () => {
       writeNodeClipboard({ sourceMapId: "m1", nodes: [{ id: "a", text: "hi", type: "unknown", x: 0, y: 0, parentId: null }], edges: [] });
       vi.mocked(nodesApi.createNode).mockRejectedValue(new Error("boom"));

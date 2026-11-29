@@ -1,5 +1,15 @@
 import type { NodeDoc } from "../types";
 import { nodeRefId, zoneParentId } from "./nodeType";
+import { childrenByParent } from "./mapGraph";
+
+// The parent a node hangs from inside `nodes`: in the list, and not itself.
+function parentWithin(nodes: NodeDoc[]) {
+  const ids = new Set(nodes.map((n) => n.nodeId));
+  return (n: NodeDoc) => {
+    const parent = nodeRefId(n.parentId);
+    return parent && ids.has(parent) && parent !== n.nodeId ? parent : null;
+  };
+}
 
 // The order the node panel's arrow keys step through a map's nodes: the
 // parentId tree read like an outline — each top idea, then its branch, depth
@@ -13,17 +23,9 @@ function bySiblingOrder(a: NodeDoc, b: NodeDoc): number {
 }
 
 export function readingOrder(nodes: NodeDoc[]): NodeDoc[] {
-  const ids = new Set(nodes.map((n) => n.nodeId));
-  const children = new Map<string, NodeDoc[]>();
-  const roots: NodeDoc[] = [];
-  for (const n of nodes) {
-    const parent = nodeRefId(n.parentId);
-    if (parent && ids.has(parent) && parent !== n.nodeId) {
-      const list = children.get(parent) ?? [];
-      list.push(n);
-      children.set(parent, list);
-    } else roots.push(n);
-  }
+  const parentOf = parentWithin(nodes);
+  const children = childrenByParent(nodes, parentOf);
+  const roots = nodes.filter((n) => !parentOf(n));
   const out: NodeDoc[] = [];
   const seen = new Set<string>();
   const walk = (n: NodeDoc) => {
@@ -46,22 +48,12 @@ export function readingOrder(nodes: NodeDoc[]): NodeDoc[] {
  * the node it hit. Siblings go by bySiblingOrder, like readingOrder.
  */
 export function zoneOrder(nodes: NodeDoc[]): NodeDoc[] {
-  const ids = new Set(nodes.map((n) => n.nodeId));
-  const zoneKids = new Map<string, NodeDoc[]>();
-  const sideKids = new Map<string, NodeDoc[]>();
-  const roots: NodeDoc[] = [];
-  for (const n of nodes) {
-    const parent = nodeRefId(n.parentId);
-    if (!parent || !ids.has(parent) || parent === n.nodeId) {
-      roots.push(n);
-      continue;
-    }
-    // An attack hanging from the node it hit is no member of that node's zone.
-    const into = zoneParentId(n) === parent ? zoneKids : sideKids;
-    const list = into.get(parent) ?? [];
-    list.push(n);
-    into.set(parent, list);
-  }
+  const parentOf = parentWithin(nodes);
+  const roots = nodes.filter((n) => !parentOf(n));
+  // An attack hanging from the node it hit is no member of that node's zone.
+  const inZone = (n: NodeDoc) => zoneParentId(n) === parentOf(n);
+  const zoneKids = childrenByParent(nodes, (n) => (inZone(n) ? parentOf(n) : null));
+  const sideKids = childrenByParent(nodes, (n) => (inZone(n) ? null : parentOf(n)));
   for (const list of [...zoneKids.values(), ...sideKids.values()]) list.sort(bySiblingOrder);
   const out: NodeDoc[] = [];
   const seen = new Set<string>();
