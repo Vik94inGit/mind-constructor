@@ -15,6 +15,7 @@
 import { realmOutline } from "./canvasLayout";
 import type { NodeGroup } from "./canvasLayout";
 import { nodeRefId, zoneParentId } from "./nodeType";
+import { childrenByParent } from "./mapGraph";
 import type { NodeDoc, NodeType } from "../types";
 
 type Pt = { x: number; y: number };
@@ -49,14 +50,7 @@ const isReal = (n: NodeDoc) => !n.isWeapon && !n.isProtection;
 
 /** Children of every node by its zone parent (attacks on a node stay outside, like in zones). */
 export function childrenByZoneParent(nodes: NodeDoc[]): Map<string, NodeDoc[]> {
-  const out = new Map<string, NodeDoc[]>();
-  for (const n of nodes) {
-    const parentId = zoneParentId(n);
-    if (!parentId) continue;
-    if (!out.has(parentId)) out.set(parentId, []);
-    out.get(parentId)!.push(n);
-  }
-  return out;
+  return childrenByParent(nodes, zoneParentId);
 }
 
 /**
@@ -151,14 +145,7 @@ export function subzoneBranch(zone: { rootId: string; memberIds: string[] }, nod
   const byId = new Map(nodes.map((n) => [n.nodeId, n]));
   const root = byId.get(zone.rootId);
   if (!root) return [];
-  const childrenOf = new Map<string, NodeDoc[]>();
-  for (const n of nodes) {
-    if (!isReal(n)) continue;
-    const parentId = nodeRefId(n.parentId);
-    if (!parentId) continue;
-    if (!childrenOf.has(parentId)) childrenOf.set(parentId, []);
-    childrenOf.get(parentId)!.push(n);
-  }
+  const childrenOf = childrenByParent(nodes.filter(isReal));
   const answering = zone.memberIds
     .map((id) => byId.get(id))
     .filter((n): n is NodeDoc => !!n && nodeRefId(n.parentId) === zone.rootId);

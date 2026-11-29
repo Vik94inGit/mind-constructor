@@ -2,6 +2,7 @@ import { avoidOverlap, footprintObstacles, getZoneReach } from "./canvasLayout";
 import type { ViewportBounds } from "./canvasLayout";
 import { MIN_NODE_GAP } from "./zoneRules";
 import { zoneParentId } from "./nodeType";
+import { childrenByParent } from "./mapGraph";
 import type { NodeDoc } from "../types";
 
 type Pt = { x: number; y: number };
@@ -41,13 +42,7 @@ export function magnetPulls(
   footprintScale = 1,
   farFactor = MAGNET_FAR_FACTOR,
 ): Map<string, Pt> {
-  const childrenOf = new Map<string, NodeDoc[]>();
-  for (const n of nodes) {
-    const parentId = zoneParentId(n);
-    if (!parentId || n.isWeapon) continue;
-    if (!childrenOf.has(parentId)) childrenOf.set(parentId, []);
-    childrenOf.get(parentId)!.push(n);
-  }
+  const childrenOf = childrenByParent(nodes, (n) => (n.isWeapon ? null : zoneParentId(n)));
 
   const pulls = new Map<string, Pt>();
   const spotOf = (id: string) => pulls.get(id) ?? moved.get(id) ?? positions.get(id);

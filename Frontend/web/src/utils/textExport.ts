@@ -1,4 +1,5 @@
 import { nodeRefId } from "./nodeType";
+import { childrenByParent as groupByParent } from "./mapGraph";
 import type { NodeDoc } from "../types";
 
 // Numbered steps (Node.order) come first, in step order; everything else keeps
@@ -29,13 +30,10 @@ export function buildTreeExport(
   const nodes = allNodes.filter((n) => !n.isWeapon && !n.isProtection);
   const byId = new Map(nodes.map((n) => [n.nodeId, n]));
 
-  const childrenByParent = new Map<string, NodeDoc[]>();
-  for (const n of nodes) {
+  const childrenByParent = groupByParent(nodes, (n) => {
     const parentId = nodeRefId(n.parentId);
-    if (!parentId || !byId.has(parentId)) continue;
-    if (!childrenByParent.has(parentId)) childrenByParent.set(parentId, []);
-    childrenByParent.get(parentId)!.push(n);
-  }
+    return parentId && byId.has(parentId) ? parentId : null;
+  });
 
   // Falls back to the node's own stored x/y if this particular id has no
   // entry in `positions` — never throws on a lookup miss.

@@ -7,6 +7,7 @@
 // these two functions share a childrenByParent walk with each other but
 // nothing with either of those files' own concerns.
 import { nodeRefId } from "./nodeType";
+import { childrenByParent as groupByParent } from "./mapGraph";
 import type { NodeDoc } from "../types";
 
 // Builds the parentId forest `nodes` forms: a child-list per parent (every
@@ -17,17 +18,12 @@ import type { NodeDoc } from "../types";
 // literal top-level node with parentId: null.
 function buildForest(nodes: NodeDoc[]) {
   const indexById = new Map(nodes.map((n, i) => [n.nodeId, i] as const));
-  const childrenByParent = new Map<string, NodeDoc[]>();
-  const roots: NodeDoc[] = [];
-  for (const n of nodes) {
+  const parentOf = (n: NodeDoc) => {
     const parentId = nodeRefId(n.parentId);
-    if (parentId && indexById.has(parentId)) {
-      if (!childrenByParent.has(parentId)) childrenByParent.set(parentId, []);
-      childrenByParent.get(parentId)!.push(n);
-    } else {
-      roots.push(n);
-    }
-  }
+    return parentId && indexById.has(parentId) ? parentId : null;
+  };
+  const childrenByParent = groupByParent(nodes, parentOf);
+  const roots = nodes.filter((n) => !parentOf(n));
   return { indexById, childrenByParent, roots };
 }
 
