@@ -14,6 +14,8 @@ interface Props {
   onClearNumbers: () => void;
   onDelete: () => void;
   onCopy: () => void;
+  /** Copy, then remove your own picked nodes (docs/gestures/cut-nodes.md). Unset hides it. */
+  onCut?: () => void;
   onCopyText: () => void;
   onGroupCircle: () => void;
   onClose: () => void;
@@ -30,7 +32,7 @@ interface Props {
 // would run straight under/behind them. Same dismiss-on-outside-click/
 // Escape pattern as every other menu in this app (NodeContextMenu,
 // CanvasContextMenu, AddMenu).
-export function SelectionMenu({ count, canGroupCircle, canLink, onLink, onNumber, onDisplay, onClearNumbers, onDelete, onCopy, onCopyText, onGroupCircle, onClose }: Props) {
+export function SelectionMenu({ count, canGroupCircle, canLink, onLink, onNumber, onDisplay, onClearNumbers, onDelete, onCopy, onCut, onCopyText, onGroupCircle, onClose }: Props) {
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -83,6 +85,11 @@ export function SelectionMenu({ count, canGroupCircle, canLink, onLink, onNumber
       <button className={item} onClick={onCopy}>
         {t.ui.selection.copy}
       </button>
+      {onCut && (
+        <button className={item} onClick={onCut}>
+          {t.ui.clipboard.cut}
+        </button>
+      )}
       <button className={item} onClick={onCopyText}>
         {t.ui.selection.copyText}
       </button>

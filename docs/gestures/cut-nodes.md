@@ -60,8 +60,13 @@ the far corner of this map."
 
 | Person | Tried first | Stuck on | Changed |
 |---|---|---|---|
-| Viktor | | | |
+| Viktor | Read the sketch | | Nothing, built as sketched (2026-11-29) |
 
 ## Decision
 
-To be filled in once the test is done.
+Built as sketched: *Cut* in your own node's menu (the node and its whole branch, packed children
+included), *Cut* in the selection's Actions menu (the picked nodes; other members' are copied and
+stay), and Ctrl/Cmd+X (the picked nodes, else the open node's branch). No confirm; the notice's Undo,
+Ctrl+Z and the Deleted list bring the nodes back. The clipboard remembers it was a cut until the first
+paste, so a plain paste on the same map puts the nodes back where they were and under their old
+parents (`ClipboardNode.outsideParentId`); every paste after that is an ordinary copy.

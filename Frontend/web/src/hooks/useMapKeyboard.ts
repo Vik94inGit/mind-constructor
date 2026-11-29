@@ -18,6 +18,8 @@ interface Params {
   hasGroupSelection: boolean;
   exitChooseMode: () => void;
   copySelection: () => void;
+  /** Ctrl/Cmd+X: copy the chosen node(s), then remove your own (docs/gestures/cut-nodes.md). */
+  cutSelection?: () => void;
   pasteClipboard: () => void;
   /** A picture was pasted with no node of your own open to take it (an open node's panel takes it itself — see NodePanel). */
   onImagePasteWithoutNode?: () => void;
@@ -42,6 +44,7 @@ export function useMapKeyboard({
   hasGroupSelection,
   exitChooseMode,
   copySelection,
+  cutSelection,
   pasteClipboard,
   onImagePasteWithoutNode,
   deleteSelection,
@@ -150,6 +153,9 @@ export function useMapKeyboard({
       if (!(e.ctrlKey || e.metaKey)) return;
       if (e.key === "c" || e.key === "C") {
         copySelection();
+      } else if ((e.key === "x" || e.key === "X") && cutSelection && !drawMode) {
+        e.preventDefault();
+        cutSelection();
       } else if (e.key === "v" || e.key === "V") {
         // Not prevented: that would stop the browser's own paste event, the
         // only way a screenshot on the system clipboard ever reaches the page

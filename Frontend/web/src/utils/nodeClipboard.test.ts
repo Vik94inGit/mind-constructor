@@ -44,10 +44,15 @@ describe("buildNodeClipboard", () => {
     expect(ids).not.toContain("packed");
   });
 
-  it("drops parentId when the parent itself wasn't part of the picked set", () => {
+  it("drops parentId when the parent itself wasn't part of the picked set, remembering it as outsideParentId", () => {
     const clip = buildNodeClipboard("m1", nodes, ["child"], {}, []);
     expect(clip!.nodes).toHaveLength(1);
-    expect(clip!.nodes[0]).toMatchObject({ id: "child", parentId: null });
+    expect(clip!.nodes[0]).toMatchObject({ id: "child", parentId: null, outsideParentId: "root" });
+  });
+
+  it("takes packed-away nodes along for a cut", () => {
+    const clip = buildNodeClipboard("m1", nodes, null, {}, [], {}, { includePacked: true });
+    expect(clip!.nodes.map((n) => n.id)).toContain("packed");
   });
 
   it("keeps parentId when both ends of the branch link were picked", () => {
