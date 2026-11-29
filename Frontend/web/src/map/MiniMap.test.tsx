@@ -34,7 +34,7 @@ function renderMiniMap(subzones: React.ComponentProps<typeof MiniMap>["subzones"
 }
 
 describe("MiniMap subzones", () => {
-  it("draws each subzone scaled down, dashed, in its side's color", () => {
+  it("draws each subzone scaled down as an unfilled dashed ring, unlike a zone", () => {
     const { container } = renderMiniMap([
       {
         rootId: "p",
@@ -47,10 +47,12 @@ describe("MiniMap subzones", () => {
         ],
       },
     ]);
-    const drawn = container.querySelector('[data-testid="minimap-subzone"]')!;
-    expect(drawn).not.toBeNull();
-    expect(drawn.getAttribute("stroke-dasharray")).toBe("2 1.5");
-    expect(drawn.getAttribute("fill")).toBe("var(--zone-positive)");
+    expect(container.querySelector('[data-testid="minimap-subzone"]')).not.toBeNull();
+    const drawn = container.querySelector('[data-testid="minimap-subzone-ring"]')!;
+    // Unlike a zone (filled, thin solid edge): no fill, a bold dashed ring.
+    expect(drawn.getAttribute("fill")).toBe("none");
+    expect(drawn.getAttribute("stroke-dasharray")).toBe("3 2");
+    expect(drawn.getAttribute("stroke")).toBe("var(--zone-positive)");
     const xs = drawn.getAttribute("points")!.split(" ").map((p) => Number(p.split(",")[0]));
     expect(Math.max(...xs)).toBeLessThan(2400);
   });
