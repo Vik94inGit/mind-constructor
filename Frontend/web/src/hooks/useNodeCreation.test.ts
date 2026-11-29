@@ -16,6 +16,8 @@ vi.mock("../api/nodes", async (importOriginal) => ({
 import * as nodesApi from "../api/nodes";
 vi.mock("../utils/sleep", () => ({ sleep: () => Promise.resolve() }));
 import { PICTURES } from "../utils/pictures";
+vi.mock("../utils/structurePicture", () => ({ addTemplatePicture: vi.fn(async () => null) }));
+import { addTemplatePicture } from "../utils/structurePicture";
 
 function setup(pendingCreate: PendingCreate | null = null, overrides: Partial<Parameters<typeof useNodeCreation>[0]> = {}) {
   const params = {
@@ -146,6 +148,16 @@ describe("useNodeCreation", () => {
     // The problem template asks in three rounds; only the first shows now.
     expect(message).toBe(TRANSLATIONS.en.ui.templates.createdRounds(5, 2));
     expect(params.showNotice).not.toHaveBeenCalled();
+  });
+
+  it("makes the parent a picture card the same way from the panel as from the canvas menu", async () => {
+    const { result } = setup();
+    const root = makeNode({ nodeId: "root", type: "Problem", x: 1200, y: 800 }) as NodeDoc;
+    await act(() => result.current.applyTemplate("problem", root));
+    expect(addTemplatePicture).toHaveBeenLastCalledWith(root, "problem");
+    await act(() => result.current.growStructure("goal", { x: 600, y: 400 }));
+    expect(addTemplatePicture).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(addTemplatePicture).mock.calls[1][1]).toBe("goal");
   });
 
   it("frames and celebrates only a template's first round, the later ones waiting off the map", async () => {

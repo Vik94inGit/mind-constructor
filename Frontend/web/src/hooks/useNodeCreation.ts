@@ -6,7 +6,7 @@ import type { Obstacle, ViewportBounds } from "../utils/canvasLayout";
 import { MIN_NODE_GAP, NEW_NODE_ID } from "../utils/zoneRules";
 import type { ExtraNode, MovingNode } from "../utils/zoneRules";
 import { layoutTemplate, MAP_KIND_ROOTS } from "../utils/templates";
-import { addStructurePicture } from "../utils/structurePicture";
+import { addTemplatePicture } from "../utils/structurePicture";
 import type { TemplateKind, TemplateNodeKey } from "../utils/templates";
 import { sleep } from "../utils/sleep";
 import { layoutPicture, newPictureId, pictureNodeType } from "../utils/pictures";
@@ -194,6 +194,15 @@ export function useNodeCreation({
     return { shown: shown.length, later: rounds - 1 };
   }
 
+  // The one way a template grows, from the canvas menu and from a node's
+  // panel alike: its root becomes a picture card with the kind's painting
+  // (fetched while the rest grows round it; a node that already shows a
+  // picture of its own keeps it), then the template's nodes grow round it.
+  async function growTemplateFrom(kind: TemplateKind, root: NodeDoc, made: string[], at?: Pt): Promise<TemplateRounds | undefined> {
+    void addTemplatePicture(root, kind).then((pictured) => pictured && upsertNode(pictured));
+    return growTemplate(kind, root, made, at);
+  }
+
   // Whatever a template or picture made, offered back in one step.
   function structureMade(made: string[], rounds?: TemplateRounds) {
     if (made.length === 0) return;
@@ -210,7 +219,7 @@ export function useNodeCreation({
     const made: string[] = [];
     let rounds: TemplateRounds | undefined;
     try {
-      rounds = await growTemplate(kind, root, made, at);
+      rounds = await growTemplateFrom(kind, root, made, at);
     } finally {
       structureMade(made, rounds);
     }
@@ -436,10 +445,8 @@ export function useNodeCreation({
       upsertNode(rootNode);
       setCelebrateIds((prev) => new Set(prev).add(rootNode.nodeId));
       setSelectedId(null);
-      // The kind's painting on the root, fetched while the rest grows round it.
-      void addStructurePicture(rootNode.nodeId, kind).then((pictured) => pictured && upsertNode(pictured));
       await sleep(TEMPLATE_NODE_STAGGER_MS);
-      const grown = await growTemplate(root.template, rootNode, made, pos);
+      const grown = await growTemplateFrom(root.template, rootNode, made, pos);
       // Its root asks a question of its own too.
       rounds = grown && { ...grown, shown: grown.shown + 1 };
     } catch (err) {
