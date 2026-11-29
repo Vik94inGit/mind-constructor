@@ -615,7 +615,7 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   the slides stays as it was, so *Exit* lands back on exactly the view the presentation started from.
   If nodes were added or deleted while presenting (by the presenter or by anyone live), *Exit* then tells
   it on the canvas: the camera glides to each change in turn, a deleted node pops where it stood and a new
-  one grows in where it now sits, deletions first, then new nodes in the order they were made; past ten
+  one grows in where it now sits, all of them in the order the nodes were made; past ten
   changes the rest play together without the camera travelling, and a press on the canvas shows them all
   at once. *Show on map* skips this and goes straight to its node, and reduced motion turns it off
   (`src/utils/presentationEdits.ts`, `src/hooks/usePresentationReplay.ts`).

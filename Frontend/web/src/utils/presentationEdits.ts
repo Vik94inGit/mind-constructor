@@ -29,12 +29,14 @@ export function snapshotForEdits(nodes: NodeDoc[], positions: Map<string, Point>
 
 /**
  * The nodes that went and came while presenting, in the order they're told:
- * the deleted ones first (clearing the stage, in the map's own order), then
- * the new ones in the order they were made, so a parent comes before the
- * child that hangs from it. `resolve` maps a temporary offline id to the real
- * one it was saved under (offline/sync.ts resolveId): a node that only
- * changed its id hasn't come or gone. A node packed away has no spot of its
- * own on the canvas and isn't told either way.
+ * all of them, deleted and new alike, in the order the nodes were made
+ * (createdAt, oldest first), so the camera walks the map the way it was
+ * written and a parent comes before the child that hangs from it. A node
+ * without a createdAt comes last, keeping its place in the map's own list.
+ * `resolve` maps a temporary offline id to the real one it was saved under
+ * (offline/sync.ts resolveId): a node that only changed its id hasn't come or
+ * gone. A node packed away has no spot of its own on the canvas and isn't
+ * told either way.
  */
 export function presentationEdits(
   before: EditSnapshot,
@@ -44,25 +46,27 @@ export function presentationEdits(
 ): ReplayStep[] {
   const nowIds = new Set(nodes.map((n) => n.nodeId));
   const beforeIds = new Set(before.nodes.flatMap((n) => [n.nodeId, resolve(n.nodeId)]));
-  const deleted: ReplayStep[] = before.nodes.flatMap((n) => {
+  const deleted = before.nodes.flatMap((n) => {
     if (nowIds.has(n.nodeId) || nowIds.has(resolve(n.nodeId)) || nodeRefId(n.packedIntoNodeId)) return [];
     const at = before.positions.get(n.nodeId);
-    return at ? [{ kind: "delete" as const, nodeId: n.nodeId, x: at.x, y: at.y, boom: sentimentOf(n.type) === "negative" }] : [];
+    const step: ReplayStep = { kind: "delete", nodeId: n.nodeId, x: at?.x ?? 0, y: at?.y ?? 0, boom: sentimentOf(n.type) === "negative" };
+    return at ? [{ step, n }] : [];
   });
-  const created: ReplayStep[] = nodes
-    .map((n, i) => ({ n, i }))
-    .filter(({ n }) => !beforeIds.has(n.nodeId) && !beforeIds.has(resolve(n.nodeId)) && !nodeRefId(n.packedIntoNodeId))
+  const created = nodes.flatMap((n) => {
+    if (beforeIds.has(n.nodeId) || beforeIds.has(resolve(n.nodeId)) || nodeRefId(n.packedIntoNodeId)) return [];
+    const at = positions.get(n.nodeId);
+    const step: ReplayStep = { kind: "create", nodeId: n.nodeId, x: at?.x ?? 0, y: at?.y ?? 0 };
+    return at ? [{ step, n }] : [];
+  });
+  return [...deleted, ...created]
+    .map((e, i) => ({ ...e, i }))
     .sort((a, b) => madeAt(a.n) - madeAt(b.n) || a.i - b.i)
-    .flatMap(({ n }) => {
-      const at = positions.get(n.nodeId);
-      return at ? [{ kind: "create" as const, nodeId: n.nodeId, x: at.x, y: at.y }] : [];
-    });
-  return [...deleted, ...created];
+    .map((e) => e.step);
 }
 
 function madeAt(n: NodeDoc): number {
   const t = n.createdAt ? Date.parse(n.createdAt) : NaN;
-  return Number.isNaN(t) ? Infinity : t;
+  return Number.isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
 }
 
 // Timeline, in ms from the replay's start. Each change gets STEP_MS: the

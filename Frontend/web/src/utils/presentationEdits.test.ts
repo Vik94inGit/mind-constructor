@@ -5,16 +5,16 @@ import { makeNode } from "../test/fixtures";
 const at = (entries: [string, number, number][]) => new Map(entries.map(([id, x, y]) => [id, { x, y }]));
 
 describe("presentationEdits", () => {
-  it("tells the deleted nodes first, where they stood, then the new ones in the order they were made", () => {
+  it("tells deleted and new nodes together in the order they were made, a deleted one where it stood", () => {
     const a = makeNode({ nodeId: "a" });
-    const b = makeNode({ nodeId: "b", type: "Problem" });
+    const b = makeNode({ nodeId: "b", type: "Problem", createdAt: "2026-11-29T09:30:00Z" });
     const before = snapshotForEdits([a, b], at([["a", 0, 0], ["b", 10, 20]]));
     const late = makeNode({ nodeId: "late", createdAt: "2026-11-29T10:00:00Z" });
     const early = makeNode({ nodeId: "early", createdAt: "2026-11-29T09:00:00Z" });
     const steps = presentationEdits(before, [a, late, early], at([["a", 0, 0], ["late", 5, 5], ["early", 7, 7]]));
     expect(steps).toEqual([
-      { kind: "delete", nodeId: "b", x: 10, y: 20, boom: true },
       { kind: "create", nodeId: "early", x: 7, y: 7 },
+      { kind: "delete", nodeId: "b", x: 10, y: 20, boom: true },
       { kind: "create", nodeId: "late", x: 5, y: 5 },
     ]);
   });
