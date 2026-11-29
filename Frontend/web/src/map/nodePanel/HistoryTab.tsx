@@ -8,15 +8,18 @@ interface Props {
   history: Attack[] | null;
   /** What the node is tied to, listed above its attacks (ConnectionsList). */
   connections?: ReactNode;
+  /** A Discussion map lists the attacks under the connections; a Personal map has none, so it says nothing about them. */
+  showAttacks?: boolean;
 }
 
-// NodePanel's History tab: what the node is tied to, then every attack it has taken.
-export function HistoryTab({ history, connections }: Props) {
+// NodePanel's Connections tab: what the node is tied to, then (in a Discussion
+// map) every attack it has taken.
+export function HistoryTab({ history, connections, showAttacks = true }: Props) {
   const { t } = useI18n();
   return (
     <div className={connections ? "" : "mt-4"}>
       {connections}
-      {history === null ? (
+      {!showAttacks ? null : history === null ? (
         <p style={{ fontSize: "0.8rem", color: "var(--ink-soft)" }}>{t.ui.history.loading}</p>
       ) : history.length === 0 ? (
         <p style={{ fontSize: "0.8rem", color: "var(--ink-soft)" }}>{t.ui.history.none}</p>

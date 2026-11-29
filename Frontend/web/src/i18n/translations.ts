@@ -283,7 +283,7 @@ const en: Translation = {
   },
   dashboard: {
     title: "Your maps",
-    subtitle: "Boards you own or were invited to.",
+    subtitle: "Maps you own or were invited to.",
     newMap: "+ New map",
     filter: { all: "All", owned: "Owned", shared: "Shared" },
     loading: "Loading maps…",
@@ -302,7 +302,7 @@ const en: Translation = {
       center: "What's on your mind?",
       lastStop: "Last stop",
       quickNote: "Quick note",
-      unsorted: (count) => `Unsorted notes (${count})`,
+      unsorted: (count) => `Inbox (${count})`,
       newMap: "New map",
       newFolder: "New folder",
       split: "Text → map",
@@ -349,7 +349,7 @@ const en: Translation = {
       title: "New map",
       name: "Name",
       ownerColor: "Your color on this map",
-      boardColor: "Board color",
+      boardColor: "Map color",
       startingPoint: "Starting point",
       templates: {
         empty: { label: "Empty map", desc: "A blank canvas with no nodes. Start from nothing and add your own." },
@@ -363,7 +363,7 @@ const en: Translation = {
       mode: {
         label: "Mode",
         discussion: { label: "Discussion", desc: "Battle: attacks do damage, and the owner may attack with any type of node." },
-        personal: { label: "Personal", desc: "Creating: attacks are decoration and do no damage. You can switch any time." },
+        personal: { label: "Personal", desc: "Just for your own thinking: no attacks or battles. You can switch any time." },
       },
       cancel: "Cancel",
       submit: "Create map",
@@ -373,7 +373,7 @@ const en: Translation = {
     editModal: {
       title: (name) => `Edit "${name}"`,
       name: "Name",
-      boardColor: "Board color",
+      boardColor: "Map color",
       cancel: "Cancel",
       submit: "Save changes",
       submitting: "Saving…",
@@ -429,7 +429,7 @@ const en: Translation = {
       modify: "Modify",
       attack: "Attack",
       protect: "Protect",
-      history: "History",
+      history: "Connections",
       packed: (count) => `Packed (${count})`,
     },
   },
