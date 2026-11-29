@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applySlideOrder, computeSlideGroups, computeSlideOrder, mergeSlideOrder, moveSlide, slideHeadSize, slideSubSize } from "./presentation";
+import { applySlideOrder, computeSlideGroups, computeSlideOrder, hideSlides, mergeSlideOrder, moveSlide, slideHeadSize, slideSubSize, toggleHidden } from "./presentation";
 import { makeNode } from "../test/fixtures";
 
 const ids = (nodes: { nodeId: string }[]) => nodes.map((n) => n.nodeId);
@@ -123,5 +123,31 @@ describe("a chosen slide order", () => {
     expect(moveSlide(["a", "b", "c"], 2, 0)).toEqual(["c", "a", "b"]);
     expect(moveSlide(["a", "b", "c"], 0, 1)).toEqual(["b", "a", "c"]);
     expect(moveSlide(["a", "b", "c"], 0, -1)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("hidden slides", () => {
+  const groups = computeSlideGroups([
+    makeNode({ nodeId: "trip", text: "Trip", createdAt: "2026-01-01T00:00:00Z" }),
+    makeNode({ nodeId: "hotel", text: "Hotel", parentId: "trip", x: 100, createdAt: "2026-01-02T00:00:00Z" }),
+    makeNode({ nodeId: "train", text: "Train", parentId: "trip", x: 300, createdAt: "2026-01-03T00:00:00Z" }),
+    makeNode({ nodeId: "cheap", text: "Cheap", parentId: "hotel", createdAt: "2026-01-04T00:00:00Z" }),
+  ]);
+
+  it("shows every slide when nothing is hidden", () => {
+    expect(hideSlides(groups, undefined)).toBe(groups);
+    expect(hideSlides(groups, [])).toBe(groups);
+  });
+
+  it("drops a hidden node's slide and its card, and keeps its children's slides", () => {
+    const shown = hideSlides(groups, ["hotel"]);
+    expect(shown.map((g) => g.node.nodeId)).toEqual(["trip", "train", "cheap"]);
+    expect(ids(shown[0].children)).toEqual(["train"]);
+  });
+
+  it("hides and shows a slide again", () => {
+    expect(toggleHidden(undefined, "a", true)).toEqual(["a"]);
+    expect(toggleHidden(["a", "b"], "a", true)).toEqual(["b", "a"]);
+    expect(toggleHidden(["a", "b"], "a", false)).toEqual(["b"]);
   });
 });

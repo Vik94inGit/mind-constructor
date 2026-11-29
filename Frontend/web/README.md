@@ -627,9 +627,22 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   unleveled questions first), each level with *N of M answered* and a progress bar, and a lock line on a
   level whose level before it isn't filled in yet. The user's own nodes in a template map follow as
   *Your other notes*. Tapping a row opens its slide, or, for an unanswered question, the node on the map.
-  The map's owner also gets an **Order** tab: every slide in the order it plays, each with an up and a
-  down arrow (buttons, so it works the same by mouse, finger or keyboard), and *Back to automatic order*
-  once an order is chosen. The order is saved on the map (`Map.slideOrder`, `useMapControls`
+  A **⋯** menu next to *Exit* holds three things. **Add a node** opens a small sheet to write a thought,
+  pick its type and put it under the slide's node (it shows among that slide's cards) or on a slide of
+  its own (the show goes to it); the node goes on the map straight away, placed under its parent or in
+  the middle of the view the map was left on, and a presentation of one zone or selection takes it in
+  (`useNodeCreation` `addNodeFrom`, `src/map/PresentationAddNode.tsx`). It isn't there on a finished
+  discussion or in the replay. **Compose slides** (the map's owner only) lists every slide in the order
+  it plays, each with an eye and an up and a down arrow (buttons, so it works the same by mouse, finger
+  or keyboard), and *Back to automatic order* once an order is chosen. The eye hides a slide from the
+  show for everyone who presents the map: the node stays on the map, gets no slide and no card on its
+  parent's slide, and its children keep their own slides; hidden slides stay in the list struck through,
+  with *N hidden* and *Show all* (`Map.slideHidden`, `useMapControls` `setSlideHidden`, `hideSlides` in
+  `src/utils/presentation.ts`). **Download** saves the slides as they play now (order, hidden slides,
+  zone and types) as one HTML file that runs on its own in any browser: ← and → or its buttons step
+  through it, and printing it gives one slide per page. Text only, since pictures stay behind the
+  user's sign-in (`src/utils/presentationExport.ts`). Escape closes the menu or the sheet without
+  leaving the presentation. The order is saved on the map (`Map.slideOrder`, `useMapControls`
   `setSlideOrder`, saved once the clicks pause) so everyone who presents the map sees it; a node made
   later keeps its automatic place, and rearranging a zone's or some types' slides keeps the rest of the
   saved order (`applySlideOrder`, `mergeSlideOrder` in `src/utils/presentation.ts`,

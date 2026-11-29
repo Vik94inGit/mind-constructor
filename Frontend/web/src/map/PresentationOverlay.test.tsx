@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { I18nProvider } from "../i18n/I18nContext";
 import { TRANSLATIONS } from "../i18n/translations";
 import { PresentationOverlay } from "./PresentationOverlay";
-import { computeSlideGroups } from "../utils/presentation";
+import { computeSlideGroups, hideSlides } from "../utils/presentation";
 import { makeNode } from "../test/fixtures";
 import * as nodesApi from "../api/nodes";
 
@@ -182,19 +182,114 @@ describe("PresentationOverlay's Order tab", () => {
     );
   }
 
+  function openCompose() {
+    fireEvent.click(screen.getByRole("button", { name: en.ui.presentation.menu }));
+    fireEvent.click(screen.getByRole("menuitem", { name: new RegExp(en.ui.presentation.compose) }));
+  }
+
   it("is only there for the owner", () => {
     renderOrder();
-    expect(screen.queryByRole("tab", { name: en.ui.presentation.orderTab })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: en.ui.presentation.menu }));
+    expect(screen.queryByRole("menuitem", { name: new RegExp(en.ui.presentation.compose) })).toBeNull();
   });
 
   it("moves a slide up and keeps the rest of the saved order", () => {
     const onOrderChange = vi.fn();
     renderOrder(onOrderChange, ["other", "a", "b", "c"]);
-    fireEvent.click(screen.getByRole("tab", { name: en.ui.presentation.orderTab }));
+    openCompose();
     fireEvent.click(screen.getByRole("button", { name: en.ui.presentation.moveUp("Third") }));
     expect(onOrderChange).toHaveBeenLastCalledWith(["other", "a", "c", "b"]);
     expect(screen.getByRole("button", { name: en.ui.presentation.moveUp("First") })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: en.ui.presentation.automaticOrder }));
     expect(onOrderChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("hides a slide from the show and lists it struck through", () => {
+    const onHiddenChange = vi.fn();
+    const all = computeSlideGroups(nodes);
+    render(
+      <I18nProvider>
+        <PresentationOverlay
+          slides={hideSlides(all, ["b"])}
+          composeSlides={all}
+          hiddenSlides={["b"]}
+          onHiddenChange={onHiddenChange}
+          index={0}
+          onIndexChange={() => {}}
+          onExit={() => {}}
+          onOpenNode={() => {}}
+          onOrderChange={() => {}}
+        />
+      </I18nProvider>,
+    );
+    expect(screen.getByText(en.ui.presentation.slideCount(1, 2))).toBeInTheDocument();
+    openCompose();
+    expect(screen.getByText(en.ui.presentation.hiddenCount(1))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: en.ui.presentation.hideSlide("Third") }));
+    expect(onHiddenChange).toHaveBeenLastCalledWith(["b", "c"]);
+    fireEvent.click(screen.getByRole("button", { name: en.ui.presentation.showSlide("Second") }));
+    expect(onHiddenChange).toHaveBeenLastCalledWith([]);
+  });
+});
+
+describe("PresentationOverlay's menu", () => {
+  const nodes = [
+    makeNode({ nodeId: "a", text: "First", createdAt: "2026-01-01T00:00:00Z" }),
+    makeNode({ nodeId: "b", text: "Second", createdAt: "2026-01-02T00:00:00Z" }),
+  ];
+
+  it("adds a node under the slide's node while presenting", async () => {
+    const onAddNode = vi.fn(async () => makeNode({ nodeId: "new", text: "A new thought", parentId: "a" }));
+    render(
+      <I18nProvider>
+        <PresentationOverlay slides={computeSlideGroups(nodes)} index={0} onIndexChange={() => {}} onExit={() => {}} onOpenNode={() => {}} onAddNode={onAddNode} />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: en.ui.presentation.menu }));
+    fireEvent.click(screen.getByRole("menuitem", { name: new RegExp(en.ui.presentation.addNode) }));
+    const sheet = screen.getByRole("dialog", { name: en.ui.presentation.addNode });
+    fireEvent.change(within(sheet).getByPlaceholderText(en.ui.presentation.addPlaceholder), { target: { value: "A new thought" } });
+    fireEvent.click(within(sheet).getByRole("radio", { name: en.ui.types.Solution }));
+    fireEvent.click(within(sheet).getByRole("button", { name: en.ui.presentation.add }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: en.ui.presentation.addNode })).toBeNull());
+    expect(onAddNode).toHaveBeenCalledWith(nodes[0], "A new thought", "Solution");
+  });
+
+  it("goes to the slide of a node added as a slide of its own", async () => {
+    const made = makeNode({ nodeId: "c", text: "Third", createdAt: "2026-01-03T00:00:00Z" });
+    const onIndexChange = vi.fn();
+    const props = { index: 0, onIndexChange, onExit: () => {}, onOpenNode: () => {}, onAddNode: vi.fn(async () => made) };
+    const { rerender } = render(
+      <I18nProvider>
+        <PresentationOverlay slides={computeSlideGroups(nodes)} {...props} />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: en.ui.presentation.menu }));
+    fireEvent.click(screen.getByRole("menuitem", { name: new RegExp(en.ui.presentation.addNode) }));
+    fireEvent.change(screen.getByPlaceholderText(en.ui.presentation.addPlaceholder), { target: { value: "Third" } });
+    fireEvent.click(screen.getByLabelText(en.ui.presentation.addOwnSlide));
+    fireEvent.click(screen.getByRole("button", { name: en.ui.presentation.add }));
+    await waitFor(() => expect(props.onAddNode).toHaveBeenCalledWith(null, "Third", "Idea"));
+    rerender(
+      <I18nProvider>
+        <PresentationOverlay slides={computeSlideGroups([...nodes, made])} {...props} />
+      </I18nProvider>,
+    );
+    await waitFor(() => expect(onIndexChange).toHaveBeenLastCalledWith(2));
+  });
+
+  it("has no Add a node where nodes can't be added, and closes on Escape without leaving", () => {
+    const onExit = vi.fn();
+    render(
+      <I18nProvider>
+        <PresentationOverlay slides={computeSlideGroups(nodes)} index={0} onIndexChange={() => {}} onExit={onExit} onOpenNode={() => {}} />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: en.ui.presentation.menu }));
+    expect(screen.queryByRole("menuitem", { name: new RegExp(en.ui.presentation.addNode) })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: new RegExp(en.ui.presentation.download) })).toBeEnabled();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onExit).not.toHaveBeenCalled();
   });
 });

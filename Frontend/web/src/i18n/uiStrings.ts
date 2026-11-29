@@ -666,6 +666,24 @@ export interface UiStrings {
     moveUp: (slide: string) => string;
     moveDown: (slide: string) => string;
     automaticOrder: string;
+    /** The ⋯ menu in the presentation's top row (its label), and its three items. */
+    menu: string;
+    addNode: string;
+    compose: string;
+    download: string;
+    /** The Compose list: the eye on each slide that hides or shows it, how many are hidden, and the button that shows them all again. */
+    hideSlide: (slide: string) => string;
+    showSlide: (slide: string) => string;
+    hiddenCount: (n: number) => string;
+    showAll: string;
+    /** Adding a node while presenting: the box's placeholder, where the node goes, its type, and the button. */
+    addPlaceholder: string;
+    addUnder: (parent: string) => string;
+    addOwnSlide: string;
+    addType: string;
+    add: string;
+    /** The downloaded file's own page: a line under the title. */
+    downloadNote: string;
   };
   exportText: {
     title: (mapName: string) => string;
@@ -1622,11 +1640,25 @@ const en: UiStrings = {
     locked: (prev) => `Opens once level ${prev} is filled in`,
     otherNotes: "Your other notes",
     byTypeTitle: "By type",
-    orderTab: "Order",
-    orderHint: "The order the slides play in, for everyone who presents this map.",
+    orderTab: "Compose slides",
+    orderHint: "Move slides up or down and hide the ones you don't want to show. This is how the map plays for everyone who presents it.",
     moveUp: (slide) => `Move up: ${slide}`,
     moveDown: (slide) => `Move down: ${slide}`,
     automaticOrder: "Back to automatic order",
+    menu: "Presentation menu",
+    addNode: "Add a node",
+    compose: "Compose slides",
+    download: "Download",
+    hideSlide: (slide) => `Hide ${slide}`,
+    showSlide: (slide) => `Show ${slide}`,
+    hiddenCount: (n) => `${n} hidden`,
+    showAll: "Show all",
+    addPlaceholder: "Write the thought…",
+    addUnder: (parent) => `Under: ${parent}`,
+    addOwnSlide: "A slide of its own",
+    addType: "Type",
+    add: "Add",
+    downloadNote: "Use ← and → or the buttons to go through the slides. Print it to get one slide per page.",
   },
   exportText: {
     title: (name) => `Export text — "${name}"`,

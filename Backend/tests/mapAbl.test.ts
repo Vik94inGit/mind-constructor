@@ -301,6 +301,13 @@ describe("mapAbl", () => {
       await expect(updateMapAbl("pub123", "user1", { slideOrder: "n1" })).rejects.toThrow(ValidationError);
     });
 
+    it("stores the slides the owner hid from the presentation", async () => {
+      vi.mocked(updateMapDao).mockResolvedValue({ mapId: "pub123" } as never);
+      await updateMapAbl("pub123", "user1", { slideHidden: ["n3"] });
+      expect(updateMapDao).toHaveBeenCalledWith("pub123", "user1", { slideHidden: ["n3"] });
+      await expect(updateMapAbl("pub123", "user1", { slideHidden: [""] })).rejects.toThrow(ValidationError);
+    });
+
     it("accepts a known background, and null to go back to the default", async () => {
       vi.mocked(updateMapDao).mockResolvedValue({ mapId: "pub123" } as never);
 

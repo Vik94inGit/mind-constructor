@@ -154,6 +154,31 @@ export function useMapControls({ map, setMap, nodes, userId, online, discussionO
     };
   }
 
+  // The slides the owner left out of the presentation (Map.slideHidden),
+  // owner only: shown at once and saved once the clicks pause, the same way
+  // as the order. [] shows every slide again.
+  const slideHiddenSave = useRef<{ timer: ReturnType<typeof setTimeout>; before: string[] } | null>(null);
+  function setSlideHidden(slideHidden: string[]) {
+    if (!isOwner || !mapId) return;
+    const pending = slideHiddenSave.current;
+    if (pending) clearTimeout(pending.timer);
+    const before = pending ? pending.before : (map?.slideHidden ?? []);
+    setMap((prev) => (prev ? { ...prev, slideHidden } : prev));
+    slideHiddenSave.current = {
+      before,
+      timer: setTimeout(async () => {
+        slideHiddenSave.current = null;
+        setActionError(null);
+        try {
+          await mapsApi.updateMap(mapId, { slideHidden });
+        } catch (err) {
+          setMap((prev) => (prev ? { ...prev, slideHidden: before } : prev));
+          setActionError(err instanceof ApiRequestError ? err.message : t.ui.errors.update);
+        }
+      }, SLIDE_ORDER_SAVE_MS),
+    };
+  }
+
   // "+" menu > Delete map (owner only): the map and everything on it, then
   // back to the dashboard.
   async function deleteThisMap() {
@@ -237,6 +262,7 @@ export function useMapControls({ map, setMap, nodes, userId, online, discussionO
     setMapBackgroundImage,
     setMapBackgroundShade,
     setSlideOrder,
+    setSlideHidden,
     deleteThisMap,
     exitDemo,
     finish: {
