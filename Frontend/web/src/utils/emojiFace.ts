@@ -5,18 +5,18 @@ import type { NodeDoc, NodeType } from "../types";
 // other. Which face is up is a per-viewer preference, kept in this browser
 // and on the server (Preferences.emojiUp, see useMapViewerPrefs), like the
 // compact view:
-//  - false ("symbols first", the default): the type's symbol up, and only a
-//    node with its own emoji carries one, on the back;
-//  - true ("emoji first"): a node with an emoji shows it face up —
-//    its own (NodeDoc.emoji), or else the one the viewer picked for its type
-//    (typeEmojiFor) — with the type's symbol on the back. Every type starts on
+//  - false ("symbols first", the default): the type's symbol up;
+//  - true ("emoji first"): a node shows the emoji the viewer picked for its
+//    type (typeEmojiFor) face up, with the type's symbol on the back.
+// A node's own emoji (NodeDoc.emoji) is different: it replaces the icon
+// outright, in either mode, face up and never turning over. Every type starts on
 //    its own symbol (bars, play, target, …), so out of the box the canvas shows
 //    the symbols and only nodes with their own emoji show one.
 // Emoji first used to be the default and was saved for everyone as
 // "emojiFirst"; that saved value is ignored now, so everyone starts on symbols.
 // A node with a picture icon (NodeDoc.iconImage) and no emoji of its own
-// keeps the picture. A type left on its symbol keeps that symbol face up. A node whose owner set its emoji still (NodeDoc.emojiStill) shows its own
-// emoji face up either way, and never turns over.
+// keeps the picture. A type left on its symbol keeps that symbol face up. (NodeDoc.emojiStill,
+// once a switch for this, is ignored now: every own emoji is still.)
 
 const STORAGE_KEY = "mc_emoji_up";
 const TYPE_EMOJI_KEY = "mc_type_emoji";
@@ -103,12 +103,14 @@ export function nodeEmojiFace(
   custom: TypeEmoji,
 ): { emoji: string | null; emojiUp: boolean; flips: boolean } {
   const own = node.emoji?.trim() || "";
-  if (own && node.emojiStill) return { emoji: own, emojiUp: true, flips: false };
+  // A node's own emoji replaces its icon outright: face up, never turning
+  // over to the type's symbol.
+  if (own) return { emoji: own, emojiUp: true, flips: false };
   // A picture icon is the node's own face already — no type emoji over it;
   // nor is there one for a type the viewer keeps on its symbol (TYPE_SYMBOL).
   const typeEmoji = node.iconImage ? null : typeEmojiFor(node.type, custom);
-  if (emojiFirst && (own || typeEmoji)) return { emoji: own || typeEmoji, emojiUp: true, flips: true };
-  return own ? { emoji: own, emojiUp: false, flips: true } : { emoji: null, emojiUp: false, flips: false };
+  if (emojiFirst && typeEmoji) return { emoji: typeEmoji, emojiUp: true, flips: true };
+  return { emoji: null, emojiUp: false, flips: false };
 }
 
 /** The quick picks NodePanel offers — any other emoji can be typed in. */

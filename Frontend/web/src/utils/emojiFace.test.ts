@@ -36,18 +36,18 @@ describe("type emoji", () => {
 });
 
 describe("nodeEmojiFace", () => {
-  it("emoji first: its own emoji, else its type's, face up, turning over when chosen", () => {
-    expect(nodeEmojiFace({ type: "Problem", emoji: "😡" }, true, {})).toEqual({ emoji: "😡", emojiUp: true, flips: true });
+  it("emoji first: its own emoji face up and still, else its type's, turning over when chosen", () => {
+    expect(nodeEmojiFace({ type: "Problem", emoji: "😡" }, true, {})).toEqual({ emoji: "😡", emojiUp: true, flips: false });
     expect(nodeEmojiFace({ type: "Problem", emoji: "" }, true, { Problem: "🔥" })).toEqual({ emoji: "🔥", emojiUp: true, flips: true });
   });
 
   it("emoji first: a type kept on its symbol shows the symbol, still", () => {
     expect(nodeEmojiFace({ type: "Fail" }, true, { Fail: TYPE_SYMBOL })).toEqual({ emoji: null, emojiUp: false, flips: false });
-    expect(nodeEmojiFace({ type: "Fail", emoji: "😡" }, true, { Fail: TYPE_SYMBOL })).toEqual({ emoji: "😡", emojiUp: true, flips: true });
+    expect(nodeEmojiFace({ type: "Fail", emoji: "😡" }, true, { Fail: TYPE_SYMBOL })).toEqual({ emoji: "😡", emojiUp: true, flips: false });
   });
 
-  it("symbols first: the type's symbol up, and an emoji only when the node has its own", () => {
-    expect(nodeEmojiFace({ type: "Problem", emoji: "😡" }, false, {})).toEqual({ emoji: "😡", emojiUp: false, flips: true });
+  it("symbols first: the type's symbol up, but a node's own emoji replaces it outright", () => {
+    expect(nodeEmojiFace({ type: "Problem", emoji: "😡" }, false, {})).toEqual({ emoji: "😡", emojiUp: true, flips: false });
     expect(nodeEmojiFace({ type: "Problem" }, false, {})).toEqual({ emoji: null, emojiUp: false, flips: false });
   });
 

@@ -37,8 +37,6 @@ interface Props {
   onTitleSave: () => Promise<boolean>;
   /** Sets the node's emoji ("" removes it). */
   onSetEmoji: (emoji: string) => void;
-  /** Keeps the node's own emoji face up, never turning over (NodeDoc.emojiStill). */
-  onToggleEmojiStill: () => void;
   onZoneNameSave: () => Promise<boolean>;
   onOrderSave: () => Promise<boolean>;
   /** Start numbering here: number mode from this node (hooks/useNumbering.ts). */
@@ -59,7 +57,7 @@ interface Props {
 // NodePanel's "Modify" tab: health, what a weapon/shield points at, the
 // owner's title/zone name/step number/size/zone/symbol controls, branch
 // visibility, choosing and packing, and this node's links.
-export function ModifyTab({ node, isCreator, isMapOwner, isClusterParent, isOutcome, busy, target, protectedTarget, protectors, connectedEdges, nodeById, titleDraft, setTitleDraft, zoneNameDraft, setZoneNameDraft, orderDraft, setOrderDraft, onTitleSave, onSetEmoji, onToggleEmojiStill, onZoneNameSave, onOrderSave, onStartNumbering, onToggleHidden, onSetSize, onSetZone, onSetShape, onSetSymbol, onDeleteEdge, onSelectNode, onEdit, onStartPack, onStartChoose, onClose }: Props) {
+export function ModifyTab({ node, isCreator, isMapOwner, isClusterParent, isOutcome, busy, target, protectedTarget, protectors, connectedEdges, nodeById, titleDraft, setTitleDraft, zoneNameDraft, setZoneNameDraft, orderDraft, setOrderDraft, onTitleSave, onSetEmoji, onZoneNameSave, onOrderSave, onStartNumbering, onToggleHidden, onSetSize, onSetZone, onSetShape, onSetSymbol, onDeleteEdge, onSelectNode, onEdit, onStartPack, onStartChoose, onClose }: Props) {
   const { t } = useI18n();
   return (
     <div className="mt-4">
@@ -142,14 +140,12 @@ export function ModifyTab({ node, isCreator, isMapOwner, isClusterParent, isOutc
         </div>
       )}
 
-      {/* Emoji — the node's icon flips between it and the type's symbol. */}
+      {/* Emoji — replaces the node's icon outright. */}
       {isCreator && (
         <EmojiPicker
           value={node.emoji ?? ""}
           busy={busy}
           onPick={onSetEmoji}
-          still={!!node.emojiStill}
-          onToggleStill={onToggleEmojiStill}
         />
       )}
 

@@ -245,14 +245,14 @@ The backend must be running (`npm run dev` in `Backend/`) and reachable at `VITE
   for a Problem, play for a Problematic option and an Option, target rings for a Solution, ✓ Success,
   ✗ Fail, a bulb for an Idea and ? for unknown (`map/OutcomeBadge.tsx`); the study types keep a plain
   glyph, an open book for a Title, a speech bubble with a ? for a Question, a bookmark for a Definition, a flask for an Example and list lines for a Summary (`map/NodeTypeIcon.tsx`). Symbols first is the default: the
-  type's symbol is face up and a node's own emoji sits on the back. With *Emoji first* turned on in
-  the display menu (`Preferences.emojiUp`) a node with an emoji shows it face up, its type's symbol on the back of a two-sided card
-  that turns over once when the node is chosen (`map/NodeFlipIcon.tsx`). The emoji is the node's own
-  (Modify tab, `map/nodePanel/EmojiPicker.tsx`, or the emoji ghost ring below), or one the viewer
-  picked for its type under *Emoji for each type* in the display menu, where the symbol comes first
-  and each type's usual emoji (❗ ⚠️ 🎯 🔀 ✅ ❌ 💡 ❓) leads the emoji. A
-  node's owner can tick *Keep this emoji still* so its own emoji stays up and never turns
-  (`Node.emojiStill`). A picture icon stays the face of its node. Choosing a zone (its parent, or
+  type's symbol is face up. A node's own emoji (Modify tab, `map/nodePanel/EmojiPicker.tsx`, or the
+  emoji ghost ring below) replaces its icon outright, in either mode: it stays face up and never turns
+  over to the type's symbol, so changing it to another emoji simply swaps one for the other. With
+  *Emoji first* turned on in the display menu (`Preferences.emojiUp`) a node without its own emoji
+  wears the one the viewer picked for its type under *Emoji for each type*, where the symbol comes
+  first and each type's usual emoji (❗ ⚠️ 🎯 🔀 ✅ ❌ 💡 ❓) leads the emoji; that one sits on a
+  two-sided card with the type's symbol on the back, which turns over once when the node is chosen
+  (`map/NodeFlipIcon.tsx`). A picture icon stays the face of its node. Choosing a zone (its parent, or
   holding it still) turns its cards over one after another, parent first, then the children by
   their order (`hooks/useFlipSequence.ts`). Both choices follow the user to every device
   (`utils/emojiFace.ts`, `/api/state`).

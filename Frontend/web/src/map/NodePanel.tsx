@@ -781,7 +781,6 @@ export function NodePanel({
           setOrderDraft={setOrderDraft}
           onTitleSave={handleTitleSave}
           onSetEmoji={(emoji) => void patch({ emoji }, t.ui.emoji.failed)}
-          onToggleEmojiStill={() => void patch({ emojiStill: !node.emojiStill }, t.ui.emoji.failed)}
           onZoneNameSave={handleZoneNameSave}
           onOrderSave={handleOrderSave}
           onStartNumbering={onStartNumbering}
